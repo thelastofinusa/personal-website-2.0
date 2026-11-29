@@ -9,6 +9,7 @@ import { Toaster } from "@/components/reusable/shadcn/toast";
 import { TooltipProvider } from "@/components/reusable/shadcn/tooltip";
 import { Footer } from "@/components/shared/footer";
 import { Navigation } from "@/components/shared/navigation";
+import { CursorProvider } from "./cursor-provider";
 import { SoundFxProvider } from "./sound-fx";
 import { ToggleProvider } from "./toggle";
 
@@ -19,24 +20,26 @@ const LenisSmoothScroll = dynamic(
 
 export const GlobalProvider: React.FC<React.PropsWithChildren> = (props) => {
   return (
-    <SoundFxProvider>
-      <ThemeProvider defaultTheme="system">
-        <ToggleProvider>
-          <TooltipProvider>
-            <NextJsToploader color="var(--primary)" showSpinner={false} />
+    <CursorProvider>
+      <SoundFxProvider>
+        <ThemeProvider defaultTheme="system">
+          <ToggleProvider>
+            <TooltipProvider>
+              <NextJsToploader color="var(--primary)" showSpinner={false} />
 
-            <Navigation />
-            <main className="flex min-h-full flex-col">
-              <div className="relative z-20 flex-1">{props.children}</div>
-            </main>
-            <Footer />
+              <Navigation />
+              <main className="flex min-h-full flex-col">
+                <div className="relative z-20 flex-1">{props.children}</div>
+              </main>
+              <Footer />
 
-            <Toaster />
-            <LenisSmoothScroll />
-            {process.env.NODE_ENV === "production" && <Analytics />}
-          </TooltipProvider>
-        </ToggleProvider>
-      </ThemeProvider>
-    </SoundFxProvider>
+              <Toaster />
+              <LenisSmoothScroll />
+              {process.env.NODE_ENV === "production" && <Analytics />}
+            </TooltipProvider>
+          </ToggleProvider>
+        </ThemeProvider>
+      </SoundFxProvider>
+    </CursorProvider>
   );
 };

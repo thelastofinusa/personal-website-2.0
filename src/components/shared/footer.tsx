@@ -77,7 +77,8 @@ export const Footer = () => {
     play("success");
     toast.add({
       type: "success",
-      title: "Email copied successfully",
+      title: "Yoinked to your clipboard",
+      description: "Email secured. Go paste it like you mean it.",
     });
 
     let origin = { x: 0.5, y: 0.5 };
