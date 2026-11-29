@@ -13,7 +13,7 @@
     "biome:migrate": "bunx biome migrate",
     "biome:migrate:write": "bunx biome migrate --write",
     "email:dev": "email dev --dir src/emails",
-    "clean": "rm -rf node_modules .keltra .next bun.lock sanity.types.ts tsconfig.tsbuildinfo"
+    "clean": "rm -rf node_modules .keltra .next sanity.types.ts tsconfig.tsbuildinfo"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
