@@ -119,8 +119,9 @@ export const ContactComp: React.FC<{ from?: string }> = (props) => {
   const email = decodeString(siteConfig.author.email);
 
   const { time, locationWithFlag } = useLocationTime({
-    country: "Nigeria",
-    state: "FCT Abuja",
+    timeZone: "Africa/Lagos",
+    place: "FCT Abuja, Nigeria",
+    flag: "🇳🇬",
   });
 
   const links: ContactRowProps[] = [

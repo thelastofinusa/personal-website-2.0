@@ -1,178 +1,138 @@
 /** biome-ignore-all lint/correctness/useExhaustiveDependencies: just ignore */
 "use client";
 
-import { assetPath } from "keltra";
+import { ImageOff } from "lucide-react";
 import Image, { type ImageProps as NextImageProps } from "next/image";
-import { forwardRef, type ReactEventHandler, useEffect, useState } from "react";
-
-type ImageType = "og" | "favicon";
+import {
+  type CSSProperties,
+  forwardRef,
+  type ReactEventHandler,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { isSanityImage, sanityLoader } from "@/lib/image-loader";
+import { cn } from "@/lib/utils";
 
 interface CustomImageProps
   extends Omit<NextImageProps, "src" | "onError" | "onLoad"> {
   src?: string;
-  fallbackSrc?: string;
-  loadingGif?: string;
-
-  /**
-   * URL of the website to resolve an image from.
-   */
-  ogUrl?: string;
-
-  /**
-   * Image source to resolve from the provided URL.
-   * Defaults to "og".
-   */
-  imageType?: ImageType;
-
+  fallbackSrc?: string | null;
   onError?: ReactEventHandler<HTMLImageElement>;
   onLoad?: ReactEventHandler<HTMLImageElement>;
-}
-
-/**
- * Returns true when the URL resolves to the current origin.
- * Relative URLs (e.g. "/logo.png") are treated as local.
- */
-function isLocalUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url, window.location.origin);
-    return parsed.origin === window.location.origin;
-  } catch {
-    return true;
-  }
-}
-
-/**
- * Rewrites external image URLs to go through our same-origin proxy.
- */
-function getProxiedUrl(src?: string): string | undefined {
-  if (!src) return undefined;
-
-  // Relative URLs
-  if (src.startsWith("/") && !src.startsWith("//")) {
-    return src;
-  }
-
-  // Already same-origin
-  if (isLocalUrl(src)) {
-    return src;
-  }
-
-  // External → same-origin proxy
-  return `/api/og-image/proxy?url=${encodeURIComponent(src)}`;
 }
 
 export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
   (
     {
       src,
-      fallbackSrc = assetPath("/broken.gif"),
-      loadingGif = assetPath("/loading.gif"),
-      ogUrl,
-      imageType = "og",
-      onError,
-      onLoad,
+      fallbackSrc = null,
       width = 800,
       height = 600,
       alt = "",
-      quality = 70,
+      quality,
+      referrerPolicy,
       className,
       style,
+      onError,
+      onLoad,
       ...props
     },
     ref,
   ) => {
-    const [resolvedImage, setResolvedImage] = useState<
-      string | null | undefined
-    >(ogUrl ? undefined : null);
+    const [failed, setFailed] = useState<string[]>([]);
+    const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
-    const [loaded, setLoaded] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const candidates = useMemo(
+      () =>
+        [src, fallbackSrc].filter((candidate): candidate is string =>
+          Boolean(candidate),
+        ),
+      [src, fallbackSrc],
+    );
 
+    const candidateKey = candidates.join("|");
     useEffect(() => {
-      if (!ogUrl) {
-        setResolvedImage(null);
-        return;
-      }
+      setFailed([]);
+    }, [candidateKey]);
 
-      let cancelled = false;
+    const current = candidates.find((candidate) => !failed.includes(candidate));
 
-      setResolvedImage(undefined);
-      setLoaded(false);
-      setFailed(false);
-
-      const params = new URLSearchParams({
-        url: ogUrl,
-        type: imageType,
-      });
-
-      fetch(`/api/og-image?${params.toString()}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { image?: string | null } | null) => {
-          if (!cancelled) {
-            setResolvedImage(data?.image ?? null);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setResolvedImage(null);
-          }
-        });
-
-      return () => {
-        cancelled = true;
+    // Unavailable state: calm, clean surface with a centered icon.
+    if (!current) {
+      const fallbackStyle: CSSProperties = {
+        ...(!props.fill && width && height
+          ? { aspectRatio: `${width} / ${height}` }
+          : {}),
+        ...style,
       };
-    }, [ogUrl, imageType]);
 
-    const resolving = Boolean(ogUrl) && resolvedImage === undefined;
+      return (
+        <span
+          role="img"
+          aria-label={alt || "Image unavailable"}
+          data-error={true}
+          className={cn(
+            "flex items-center justify-center select-none",
+            "bg-muted/40 text-muted-foreground/65",
+            className,
+          )}
+          style={fallbackStyle}
+        >
+          <ImageOff
+            aria-hidden="true"
+            className="h-5 max-h-[40%] w-5 max-w-[40%]"
+            strokeWidth={1.6}
+          />
+        </span>
+      );
+    }
 
-    const resolvedSrc = resolvedImage || getProxiedUrl(src) || fallbackSrc;
-
-    const finalSrc = failed
-      ? fallbackSrc
-      : resolving
-        ? loadingGif
-        : resolvedSrc;
+    const isThirdParty = !current.startsWith("/") && !isSanityImage(current);
+    const isLoaded = loadedSrc === current;
 
     const handleLoad: ReactEventHandler<HTMLImageElement> = (event) => {
-      setLoaded(true);
-      setFailed(false);
+      setLoadedSrc(current);
       onLoad?.(event);
     };
 
     const handleError: ReactEventHandler<HTMLImageElement> = (event) => {
-      if (!failed) {
-        setFailed(true);
-        setLoaded(false);
-        return;
-      }
-
+      setFailed((prev) => (prev.includes(current) ? prev : [...prev, current]));
       onError?.(event);
     };
 
-    const isLoading = resolving || (!loaded && !failed);
+    const baseProps = {
+      ...props,
+      ref,
+      src: current,
+      alt,
+      width,
+      height,
+      quality,
+      // Smoothly fades in as soon as the image is ready.
+      className: cn(
+        "transition-opacity duration-300 ease-out",
+        !isLoaded ? "bg-muted/50 text-transparent opacity-0" : "opacity-100",
+        className,
+      ),
+      style,
+      referrerPolicy: isThirdParty ? "no-referrer" : referrerPolicy,
+      onLoad: handleLoad,
+      onError: handleError,
+    } as const;
 
-    return (
-      <Image
-        {...props}
-        ref={ref}
-        src={finalSrc}
-        alt={alt}
-        aria-label={alt || undefined}
-        data-loading={isLoading}
-        data-error={failed}
-        width={width}
-        height={height}
-        quality={quality}
-        className={className}
-        style={{
-          transition: "opacity 0.2s ease",
-          opacity: isLoading ? 0 : 1,
-          ...style,
-        }}
-        onLoad={handleLoad}
-        onError={handleError}
-      />
-    );
+    // Sanity assets are resized by Sanity's own CDN: no Vercel optimizer, no function.
+    if (isSanityImage(current)) {
+      return <Image loader={sanityLoader} {...baseProps} />;
+    }
+
+    // Local assets go through the default loader.
+    if (current.startsWith("/")) {
+      return <Image {...baseProps} />;
+    }
+
+    // Third-party URLs (OG images, daily-app logos) load directly, no proxy.
+    return <Image unoptimized {...baseProps} />;
   },
 );
 

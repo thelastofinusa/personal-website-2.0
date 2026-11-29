@@ -3,13 +3,12 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import type React from "react";
 import { ImagePreviewProvider } from "@/components/provider/preview";
+import { LivePreviewProvider } from "@/components/provider/live-preview";
 import { useSoundFx } from "@/components/provider/sound-fx";
 import { Button } from "@/components/reusable/shadcn/button";
-import { Skeleton } from "@/components/reusable/shadcn/skeleton";
 import { ContactComp } from "@/components/shared/contact";
 import { Container } from "@/components/shared/container";
 import { CurveThingy } from "@/components/shared/curve-thingy";
@@ -17,24 +16,12 @@ import { ProjectsView } from "@/components/shared/projects-view";
 import { TextContent } from "@/components/shared/text-content";
 import { navLinksData } from "@/constants/navigation";
 import { parentVariants, workItemVariants } from "@/constants/variants";
-import type { IImagePreviewPortalProps } from "@/types";
+import type { PreviewItem } from "@/types";
 import type {
   ProjectFiltersListQueryResult,
   ProjectsListQueryResult,
 } from "~/sanity.types";
-import { ProjectsListSkeleton } from "../../projects/_components/page-loading";
 import { HomeHero } from "./hero";
-
-const LivePreviewProvider = dynamic(
-  () =>
-    import("@/components/provider/live-preview").then(
-      (mod) => mod.LivePreviewProvider,
-    ),
-  {
-    ssr: false,
-    loading: () => <ProjectsListSkeleton />,
-  },
-);
 
 const aboutContent = `
 I spend my time on **Frontend**, **Web3**, and **Developer Experience**—building interfaces, hooking up APIs and smart contracts, and occasionally staring at the screen trying to figure out why something broke for no apparent reason.
@@ -44,7 +31,8 @@ Lately, I've been diving into **AI**, building **open-source** tools, and experi
 export const HomeClientPage: React.FC<{
   projects: ProjectsListQueryResult;
   projectFilters: ProjectFiltersListQueryResult;
-}> = ({ projectFilters, projects }) => {
+  previews: PreviewItem[];
+}> = ({ projectFilters, projects, previews }) => {
   const { play } = useSoundFx();
 
   const projectsRoute = navLinksData("/projects");
@@ -64,24 +52,6 @@ export const HomeClientPage: React.FC<{
     },
     ...projectFilters,
   ];
-
-  const projectImages: IImagePreviewPortalProps["images"] = projects.flatMap(
-    (project) => {
-      const image = project.mainImage;
-
-      if (!image?.image || !image.width || !image.height) return [];
-
-      return [
-        {
-          alt: project.name ?? undefined,
-          url: image.image,
-          ogUrl: project.url ?? undefined,
-          width: image.width,
-          height: image.height,
-        },
-      ];
-    },
-  );
 
   return (
     <div className="bg-background flex-1 overflow-x-clip">
@@ -133,7 +103,7 @@ export const HomeClientPage: React.FC<{
 
         <LivePreviewProvider projects={projects}>
           <div className="flex flex-col gap-8 md:gap-12">
-            <ImagePreviewProvider images={projectImages}>
+            <ImagePreviewProvider previews={previews}>
               <ProjectsView
                 projects={projects}
                 tabFilters={tabFilters}

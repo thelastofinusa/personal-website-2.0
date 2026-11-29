@@ -17,7 +17,7 @@ export async function fetchGitHubContributions(
 
   try {
     const response = await fetch(url, {
-      cache: "no-store",
+      next: { revalidate: 60 * 60 * 12, tags: ["github"] },
     });
 
     if (!response.ok) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/config/site.config";
 import { navLinksData } from "@/constants/navigation";
 import { getOgImage } from "@/lib/og";
+import { buildArticlePreviews } from "@/lib/previews";
 import { fetchAllArticles } from "@/sanity/queries/article.query";
 import { fetchAllArticleUrls } from "@/sanity/queries/articleUrl.query";
 import { ArticlesPageClient } from "./_components/client";
@@ -48,6 +49,13 @@ export const metadata: Metadata = {
 export default async function Articles() {
   const articles = await fetchAllArticles();
   const articleUrls = await fetchAllArticleUrls();
+  const previews = buildArticlePreviews(articles);
 
-  return <ArticlesPageClient articles={articles} articleUrls={articleUrls} />;
+  return (
+    <ArticlesPageClient
+      articles={articles}
+      articleUrls={articleUrls}
+      previews={previews}
+    />
+  );
 }

@@ -8,7 +8,7 @@ import React from "react";
 import { workItemVariants } from "@/constants/variants";
 import { usePeekShortcut } from "@/hooks/use-peek-shortcut";
 import { splitIntoColumns } from "@/lib/masonry";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, isMacPlatform } from "@/lib/utils";
 import type { ISearchFilterProps } from "@/types";
 import type {
   ProjectFiltersListQueryResult,
@@ -37,7 +37,6 @@ type AnnotatedProject = {
 type ProjectItemProps = {
   item: Project;
   displayIndex: number;
-  previewIndex: number;
   importance: ProjectImportance;
   activeTab?: string;
   projects: ProjectsListQueryResult;
@@ -112,20 +111,6 @@ function groupProjectsByImportance(projects: ProjectsListQueryResult) {
 }
 
 /**
- * Read at click time (never during render), so there is no hydration mismatch
- * and no state to keep in sync.
- */
-function isMacPlatform() {
-  if (typeof navigator === "undefined") return false;
-
-  const platform =
-    (navigator as Navigator & { userAgentData?: { platform?: string } })
-      .userAgentData?.platform ?? navigator.platform;
-
-  return /mac|iphone|ipad|ipod/i.test(platform);
-}
-
-/**
  * A "peek" is the platform's open-in-new-tab shortcut: Cmd+click on macOS,
  * Ctrl+click elsewhere. Any extra modifier (Shift = new window, Alt = download)
  * is left to the browser.
@@ -185,7 +170,6 @@ const SectionHeader: React.FC<{ title: string; count: number }> = ({
 const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
   item,
   displayIndex,
-  previewIndex,
   importance,
   isLast,
   activeTab,
@@ -214,7 +198,7 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
           target="_blank"
           rel="noreferrer"
           onClick={onClick}
-          onMouseEnter={() => handleMouseEnter(previewIndex)}
+          onMouseEnter={(e) => handleMouseEnter(item._id, e)}
           onMouseLeave={handleMouseLeave}
           className="block"
         >
@@ -307,9 +291,10 @@ const ProjectGridItem: React.FC<ProjectItemProps> = ({
         <div className="border-border/50 bg-muted/20 relative overflow-hidden rounded-[16px]! border">
           <CustomImage
             src={item.mainImage?.image as string}
-            ogUrl={item.url as string}
             alt={item.name as string}
-            unoptimized
+            width={item.mainImage?.width ?? undefined}
+            height={item.mainImage?.height ?? undefined}
+            sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"
             className="size-auto object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
         </div>
@@ -390,14 +375,12 @@ const GridBlock: React.FC<{
                   const entry = entries[entryIndex];
                   const importance =
                     entry?.importance ?? getProjectImportance(item);
-                  const previewIndex = entry?.originalIndex ?? entryIndex;
 
                   return (
                     <ProjectGridItem
-                      key={item.url ?? previewIndex}
+                      key={item.url ?? entryIndex}
                       item={item}
                       displayIndex={entryIndex}
-                      previewIndex={previewIndex}
                       importance={importance}
                       projects={projects}
                       tabFilters={tabFilters}
@@ -444,12 +427,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             <section className="flex flex-col">
               <SectionHeader title="Important" count={important.length} />
               <div className="group/list flex flex-col">
-                {important.map(({ item, originalIndex, importance }, index) => (
+                {important.map(({ item, importance }, index) => (
                   <ProjectListItem
-                    key={item.url ?? originalIndex}
+                    key={item.url ?? index}
                     item={item}
                     displayIndex={index}
-                    previewIndex={originalIndex}
                     importance={importance}
                     isLast={index === important.length - 1}
                     projects={projects}
@@ -466,32 +448,28 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 count={lessImportant.length}
               />
               <div className="group/list flex flex-col">
-                {lessImportant.map(
-                  ({ item, originalIndex, importance }, index) => (
-                    <ProjectListItem
-                      key={item.url ?? originalIndex}
-                      item={item}
-                      displayIndex={index}
-                      previewIndex={originalIndex}
-                      importance={importance}
-                      isLast={index === lessImportant.length - 1}
-                      projects={projects}
-                      tabFilters={tabFilters}
-                      activeTab={activeTab}
-                    />
-                  ),
-                )}
+                {lessImportant.map(({ item, importance }, index) => (
+                  <ProjectListItem
+                    key={item.url ?? index}
+                    item={item}
+                    displayIndex={index}
+                    importance={importance}
+                    isLast={index === lessImportant.length - 1}
+                    projects={projects}
+                    tabFilters={tabFilters}
+                    activeTab={activeTab}
+                  />
+                ))}
               </div>
             </section>
           </div>
         ) : (
           <div className="group/list flex flex-col">
-            {combined.map(({ item, originalIndex, importance }, index) => (
+            {combined.map(({ item, importance }, index) => (
               <ProjectListItem
-                key={item.url ?? originalIndex}
+                key={item.url ?? index}
                 item={item}
                 displayIndex={index}
-                previewIndex={originalIndex}
                 importance={importance}
                 isLast={index === combined.length - 1}
                 projects={projects}

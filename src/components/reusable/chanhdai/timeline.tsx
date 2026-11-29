@@ -90,7 +90,6 @@ export function TimelineGroup({ group }: TimelineGroupProps) {
             <CustomImage
               src={group.logo.value}
               alt={group.organization ?? ""}
-              imageType="favicon"
               width={20}
               height={20}
               className="size-4.5 object-contain"

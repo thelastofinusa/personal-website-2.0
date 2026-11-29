@@ -1,23 +1,21 @@
 "use client";
 
-import gsap from "gsap";
-import { motion, useMotionValue, useSpring } from "motion/react";
-import React, {
+import { useMotionValue } from "motion/react";
+import dynamic from "next/dynamic";
+import type React from "react";
+import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
-import { BrowserWindow } from "@/components/shared/browser-window";
-import { CustomImage } from "@/components/shared/image";
+import { usePeekShortcut } from "@/hooks/use-peek-shortcut";
 import type {
   IImagePreviewContextType,
-  IImagePreviewPortalProps,
   IImagePreviewProviderProps,
 } from "@/types";
-import { Frame, FramePanel } from "../reusable/reui/frame";
 import { useSoundFx } from "./sound-fx";
 
 const ImagePreviewContext = createContext<IImagePreviewContextType | null>(
@@ -34,171 +32,99 @@ export const useImagePreview = () => {
   return context;
 };
 
-export const ImagePreviewProvider = ({
+// The portal chunk is only downloaded after the first hover on a
+// hover-capable desktop viewport. Touch/mobile never loads or mounts it.
+const LazyImagePortal = dynamic(
+  () => import("./preview-portal").then((mod) => mod.ImagePortal),
+  { ssr: false, loading: () => null },
+);
+
+const CURSOR_OFFSET = 20;
+
+export const ImagePreviewProvider: React.FC<IImagePreviewProviderProps> = ({
   children,
-  images,
+  previews,
   maxWidth = 380,
-}: IImagePreviewProviderProps) => {
+  maxHeight = 360,
+}) => {
   const { play } = useSoundFx();
-  const [mounted, setMounted] = useState(false);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const { canPeek } = usePeekShortcut();
 
-  const previewRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const imageTrackRef = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
+  // 1 = the hovered row is below the previous one (images slide up),
+  // -1 = it is above (images slide down).
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const lastTopRef = useRef<number | null>(null);
+
+  // Stays true after the first hover so the portal remains mounted and can
+  // play its exit animation instead of vanishing.
+  const [portalRequested, setPortalRequested] = useState(false);
+
+  // Cursor position lives in motion values, never in React state: moving the
+  // mouse must not re-render anything.
   const mouseX = useMotionValue(-maxWidth);
   const mouseY = useMotionValue(-200);
 
-  const springX = useSpring(mouseX, { stiffness: 300, damping: 35, mass: 3 });
-  const springY = useSpring(mouseY, { stiffness: 300, damping: 35, mass: 3 });
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      mouseX.set(event.clientX + 20);
-      mouseY.set(event.clientY + 20);
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, [mouseX, mouseY]);
-
-  useEffect(() => {
-    if (activeIndex === null || !imageTrackRef.current || !panelRef.current)
-      return;
-
-    const track = imageTrackRef.current;
-    const targetImage = track.children[activeIndex] as HTMLElement;
-    if (!targetImage) return;
-
-    gsap.to(track, {
-      y: -targetImage.offsetTop,
-      duration: 0.8,
-      ease: "power4.out",
-      overwrite: true,
-    });
-
-    gsap.to(panelRef.current, {
-      height: targetImage.offsetHeight,
-      duration: 0.8,
-      ease: "power4.out",
-      overwrite: true,
-    });
-  }, [activeIndex]);
-
-  const handleMouseEnter = React.useCallback(
-    (index: number) => {
-      setActiveIndex(index);
+  const handleMouseEnter = useCallback(
+    (id: string, event?: React.MouseEvent) => {
       play("hover");
 
-      if (!previewRef.current) return;
+      if (!canPeek) return;
 
-      gsap.killTweensOf(previewRef.current);
-      gsap.to(previewRef.current, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.35,
-        ease: "power3.out",
-        overwrite: true,
-      });
+      if (event) {
+        mouseX.set(event.clientX + CURSOR_OFFSET);
+        mouseY.set(event.clientY + CURSOR_OFFSET);
+
+        // Compare page positions (not mouse positions) so scrolling between
+        // two hovers can't flip the direction.
+        const top =
+          event.currentTarget.getBoundingClientRect().top + window.scrollY;
+        if (lastTopRef.current !== null && top !== lastTopRef.current) {
+          setDirection(top > lastTopRef.current ? 1 : -1);
+        }
+        lastTopRef.current = top;
+      }
+
+      setPortalRequested(true);
+      setActiveId(id);
     },
-    [play],
+    [canPeek, play, mouseX, mouseY],
   );
 
-  const handleMouseLeave = React.useCallback(() => {
-    setActiveIndex(null);
-
-    if (!previewRef.current) return;
-
-    gsap.killTweensOf(previewRef.current);
-    gsap.to(previewRef.current, {
-      opacity: 0,
-      scale: 0.92,
-      duration: 0.25,
-      ease: "power2.out",
-      overwrite: true,
-    });
+  const handleMouseLeave = useCallback(() => {
+    setActiveId(null);
   }, []);
 
-  const portalProps: IImagePreviewPortalProps = {
-    images,
-    activeIndex,
-    imageTrackRef,
-    maxWidth,
-    panelRef,
-    previewRef,
-    springX,
-    springY,
-  };
+  // Track the cursor only while something is hovered.
+  useEffect(() => {
+    if (activeId === null) return;
+
+    const handleMouseMove = (event: MouseEvent) => {
+      mouseX.set(event.clientX + CURSOR_OFFSET);
+      mouseY.set(event.clientY + CURSOR_OFFSET);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, [activeId, mouseX, mouseY]);
 
   return (
     <ImagePreviewContext.Provider
       value={{ handleMouseEnter, handleMouseLeave }}
     >
       {children}
-      {mounted && createPortal(<ImagePortal {...portalProps} />, document.body)}
+      {canPeek && portalRequested && (
+        <LazyImagePortal
+          activeId={activeId}
+          direction={direction}
+          previews={previews}
+          maxWidth={maxWidth}
+          maxHeight={maxHeight}
+          x={mouseX}
+          y={mouseY}
+        />
+      )}
     </ImagePreviewContext.Provider>
-  );
-};
-
-const ImagePortal: React.FC<IImagePreviewPortalProps> = ({
-  springY,
-  springX,
-  previewRef,
-  maxWidth,
-  activeIndex,
-  images,
-  panelRef,
-  imageTrackRef,
-}) => {
-  const activeImage = activeIndex !== null ? images[activeIndex] : undefined;
-
-  return (
-    <motion.div
-      style={{ x: springX, y: springY }}
-      className="pointer-events-none fixed top-0 left-0 z-50 hidden md:block"
-    >
-      <Frame ref={previewRef} className="rounded-[20px]! opacity-0">
-        <div
-          style={{ width: `${maxWidth}px` }}
-          className="border-border/60 bg-background overflow-hidden rounded-2xl border"
-        >
-          <BrowserWindow
-            variant="compact"
-            title={
-              activeImage?.alt || (activeIndex !== null ? "Preview" : "New tab")
-            }
-            url={activeImage?.url || activeImage?.ogUrl}
-          />
-
-          <FramePanel
-            ref={panelRef}
-            className="bg-card relative h-28 overflow-hidden rounded-none border-0!"
-          >
-            <div ref={imageTrackRef} className="absolute top-0 left-0 w-full">
-              {images.map((img, index) => (
-                <div
-                  key={`${img.url}-${img.alt ?? index}`}
-                  className="relative h-auto w-full"
-                >
-                  <CustomImage
-                    src={img.url}
-                    ogUrl={img.ogUrl}
-                    alt={img.alt ?? img.url}
-                    className="block h-auto w-full object-cover"
-                    width={img.width}
-                    height={img.height}
-                    unoptimized
-                  />
-                </div>
-              ))}
-            </div>
-          </FramePanel>
-        </div>
-      </Frame>
-    </motion.div>
   );
 };

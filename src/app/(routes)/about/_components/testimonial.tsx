@@ -12,7 +12,8 @@ import {
   AvatarImage,
 } from "@/components/reusable/shadcn/avatar";
 import { itemVariants } from "@/constants/variants";
-import { cn, generateAvatar, getInitials } from "@/lib/utils";
+import { generateAvatar } from "@/lib/avatar";
+import { cn, getInitials } from "@/lib/utils";
 import type { TestimonialsListQueryResult } from "~/sanity.types";
 
 export const Testimonial: React.FC<{

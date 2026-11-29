@@ -2,8 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site.config";
 import { getOgImage } from "@/lib/og";
-import { fetchArticleBySlug } from "@/sanity/queries/article.query";
+import {
+  fetchAllArticleSlugs,
+  fetchArticleBySlug,
+} from "@/sanity/queries/article.query";
 import { ArticleDetailsClient } from "./_components/client";
+
+export async function generateStaticParams() {
+  const slugs = await fetchAllArticleSlugs();
+  return slugs.map((slug) => ({ slug }));
+}
 
 export async function generateMetadata(
   props: PageProps<"/articles/[slug]">,

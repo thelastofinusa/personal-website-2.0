@@ -2,20 +2,11 @@
 "use client";
 
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
-import { useSoundFx } from "@/components/provider/sound-fx";
-
-const LivePreviewProvider = dynamic(
-  () =>
-    import("@/components/provider/live-preview").then(
-      (mod) => mod.LivePreviewProvider,
-    ),
-  { ssr: false, loading: () => <ProjectsPageLoading /> },
-);
-
 import { ImagePreviewProvider } from "@/components/provider/preview";
+import { LivePreviewProvider } from "@/components/provider/live-preview";
+import { useSoundFx } from "@/components/provider/sound-fx";
 import {
   Empty,
   EmptyDescription,
@@ -37,12 +28,15 @@ import {
   type ProjectSort,
   sortProjects,
 } from "@/lib/project-sort";
-import type { ISearchFilterProps, TProjectImportanceFilter } from "@/types";
+import type {
+  ISearchFilterProps,
+  PreviewItem,
+  TProjectImportanceFilter,
+} from "@/types";
 import type {
   ProjectFiltersListQueryResult,
   ProjectsListQueryResult,
 } from "~/sanity.types";
-import { ProjectsPageLoading } from "./page-loading";
 import { SearchFilter } from "./search-filter";
 import { TabFilter } from "./tab-filter";
 
@@ -54,6 +48,7 @@ function normalizeImportance(project: ProjectsListQueryResult[number]) {
 export const ProjectsPageClient: React.FC<{
   initialProjects: ProjectsListQueryResult;
   filters: ProjectFiltersListQueryResult;
+  previews: PreviewItem[];
 }> = (props) => {
   const { play } = useSoundFx();
   const pathname = usePathname();
@@ -253,13 +248,6 @@ export const ProjectsPageClient: React.FC<{
     play("back");
   }, [router]);
 
-  // Extract images for preview
-  const images = filteredProjects.map((project) => ({
-    alt: project.name ?? undefined,
-    url: project.mainImage?.image ?? "",
-    ogUrl: project.url ?? undefined,
-  }));
-
   return (
     <LivePreviewProvider projects={filteredProjects}>
       <div className="flex-1 overflow-x-clip">
@@ -308,7 +296,7 @@ export const ProjectsPageClient: React.FC<{
             </Container>
 
             {filteredProjects.length > 0 ? (
-              <ImagePreviewProvider images={images}>
+              <ImagePreviewProvider previews={props.previews}>
                 <ProjectsView
                   projects={filteredProjects}
                   view={view}

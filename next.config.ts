@@ -19,7 +19,7 @@ const securityHeaders = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://maps.googleapis.com https://vercel.live",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: blob: https://cdn.sanity.io https://*.googleapis.com https://*.gstatic.com https://i.ytimg.com https://*.ytimg.com https://api.microlink.io https://placehold.co https://vercel.live https://*.vercel.live",
+      "img-src 'self' data: blob: https:",
       // Added https://vercel.live for toolbar fonts:
       "font-src 'self' https://fonts.gstatic.com https://vercel.live",
       // Added wss://*.pusher.com and https://*.pusher.com for Pusher WebSockets:
@@ -54,26 +54,15 @@ const nextConfig: NextConfig = {
 
   images: {
     unoptimized: process.env.NODE_ENV === "development",
-    dangerouslyAllowLocalIP: true,
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
 
-    qualities: [100, 70],
+    qualities: [75, 100],
     formats: ["image/webp", "image/avif"],
-
-    localPatterns: [
-      {
-        pathname: "/api/og-image/**",
-      },
-    ],
 
     remotePatterns: [
       {
         protocol: "https",
         hostname: "cdn.sanity.io",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
         pathname: "/**",
       },
     ],

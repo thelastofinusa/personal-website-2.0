@@ -3,19 +3,11 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useCallback, useState } from "react";
+import { ImagePreviewProvider } from "@/components/provider/preview";
 import { useSoundFx } from "@/components/provider/sound-fx";
-
-const ImagePreviewProvider = dynamic(
-  () =>
-    import("@/components/provider/preview").then(
-      (mod) => mod.ImagePreviewProvider,
-    ),
-  { ssr: false, loading: () => null },
-);
 
 import { Router3 } from "reicon-react";
 import {
@@ -36,7 +28,7 @@ import { TextContent } from "@/components/shared/text-content";
 import { siteConfig } from "@/config/site.config";
 import { navLinksData } from "@/constants/navigation";
 import { parentVariants, workItemVariants } from "@/constants/variants";
-import type { IImagePreviewPortalProps } from "@/types";
+import type { PreviewItem } from "@/types";
 import type {
   ArticlesListQueryResult,
   DailyAppListQueryResult,
@@ -72,6 +64,7 @@ export const AboutPageClient: React.FC<{
   dailyApps: DailyAppListQueryResult;
   snapshots: SnapshotQueryResult;
   testimonials: TestimonialsListQueryResult;
+  previews: PreviewItem[];
 }> = ({
   timeline,
   contributions,
@@ -79,6 +72,7 @@ export const AboutPageClient: React.FC<{
   dailyApps,
   snapshots,
   testimonials,
+  previews,
 }) => {
   const { play } = useSoundFx();
   const pathname = usePathname();
@@ -105,23 +99,6 @@ export const AboutPageClient: React.FC<{
   const githubProfileUrl = siteConfig.socials.find(
     (social) => social.platform.toLowerCase() === "github",
   )?.url;
-
-  const articleImages: IImagePreviewPortalProps["images"] = articles.flatMap(
-    (project) => {
-      const image = project.mainImage;
-
-      if (!image?.image || !image.width || !image.height) return [];
-
-      return [
-        {
-          alt: project.title ?? undefined,
-          url: image.image,
-          width: image.width,
-          height: image.height,
-        },
-      ];
-    },
-  );
 
   return (
     <div className="flex-1 overflow-x-clip">
@@ -241,7 +218,7 @@ export const AboutPageClient: React.FC<{
 
             <Container size="md">
               <div className="flex flex-col gap-8 md:gap-12">
-                <ImagePreviewProvider images={articleImages}>
+                <ImagePreviewProvider previews={previews}>
                   <ArticleList articles={articles} />
                 </ImagePreviewProvider>
 

@@ -529,7 +529,7 @@ export type AllSanitySchemaTypes =
 
 // Source: src/sanity/queries/article.query.ts
 // Variable: articlesListQuery
-// Query: *[_type == "article"]    | order(pinned desc, publishedAt desc, _createdAt desc) {        _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  body[] {    ...,    _type == "image" => {      ...,      "asset": asset-> {        "_id": _id,        "url": url,        "width": metadata.dimensions.width,        "height": metadata.dimensions.height      }    }  },  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },    }
+// Query: *[_type == "article"]    | order(pinned desc, publishedAt desc, _createdAt desc) {        _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },    }
 export type ArticlesListQueryResult = Array<{
   _id: string;
   title: string | null;
@@ -538,68 +538,6 @@ export type ArticlesListQueryResult = Array<{
   publishedAt: string | null;
   pinned: boolean | null;
   isAiGenerated: boolean | null;
-  body: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "normal";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<
-          | {
-              href?: string;
-              blank?: boolean;
-              _type: "link";
-              _key: string;
-            }
-          | {
-              href?: string;
-              _type: "link";
-              _key: string;
-            }
-        >;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        _key: string;
-        _type: "code";
-        language?: string;
-        filename?: string;
-        code?: string;
-        highlightedLines?: Array<number>;
-      }
-    | {
-        type?: string;
-        _type: "divider";
-        _key: string;
-      }
-    | {
-        asset: {
-          _id: string;
-          url: string | null;
-          width: number | null;
-          height: number | null;
-        } | null;
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        caption?: string;
-        _type: "image";
-        _key: string;
-      }
-    | {
-        url?: string;
-        caption?: string;
-        _type: "youtube";
-        _key: string;
-      }
-  > | null;
   mainImage: {
     image: string | null;
     width: number | null;
@@ -609,7 +547,7 @@ export type ArticlesListQueryResult = Array<{
 
 // Source: src/sanity/queries/article.query.ts
 // Variable: pinnedArticlesQuery
-// Query: *[_type == "article" && pinned == true]    | order(publishedAt desc, _createdAt desc)[0...3] {        _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  body[] {    ...,    _type == "image" => {      ...,      "asset": asset-> {        "_id": _id,        "url": url,        "width": metadata.dimensions.width,        "height": metadata.dimensions.height      }    }  },  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },    }
+// Query: *[_type == "article" && pinned == true]    | order(publishedAt desc, _createdAt desc)[0...3] {        _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },    }
 export type PinnedArticlesQueryResult = Array<{
   _id: string;
   title: string | null;
@@ -618,68 +556,6 @@ export type PinnedArticlesQueryResult = Array<{
   publishedAt: string | null;
   pinned: true;
   isAiGenerated: boolean | null;
-  body: Array<
-    | {
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "normal";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<
-          | {
-              href?: string;
-              blank?: boolean;
-              _type: "link";
-              _key: string;
-            }
-          | {
-              href?: string;
-              _type: "link";
-              _key: string;
-            }
-        >;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }
-    | {
-        _key: string;
-        _type: "code";
-        language?: string;
-        filename?: string;
-        code?: string;
-        highlightedLines?: Array<number>;
-      }
-    | {
-        type?: string;
-        _type: "divider";
-        _key: string;
-      }
-    | {
-        asset: {
-          _id: string;
-          url: string | null;
-          width: number | null;
-          height: number | null;
-        } | null;
-        media?: unknown;
-        hotspot?: SanityImageHotspot;
-        crop?: SanityImageCrop;
-        alt?: string;
-        caption?: string;
-        _type: "image";
-        _key: string;
-      }
-    | {
-        url?: string;
-        caption?: string;
-        _type: "youtube";
-        _key: string;
-      }
-  > | null;
   mainImage: {
     image: string | null;
     width: number | null;
@@ -689,7 +565,7 @@ export type PinnedArticlesQueryResult = Array<{
 
 // Source: src/sanity/queries/article.query.ts
 // Variable: articleBySlugQuery
-// Query: *[_type == "article" && slug.current == $slug][0] {      _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  body[] {    ...,    _type == "image" => {      ...,      "asset": asset-> {        "_id": _id,        "url": url,        "width": metadata.dimensions.width,        "height": metadata.dimensions.height      }    }  },  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },  }
+// Query: *[_type == "article" && slug.current == $slug][0] {        _id,  title,  "slug": slug.current,  description,  publishedAt,  pinned,  isAiGenerated,  "mainImage": {    "image": mainImage.asset->url,    "width": mainImage.asset->metadata.dimensions.width,    "height": mainImage.asset->metadata.dimensions.height  },  body[] {    ...,    _type == "image" => {      ...,      "asset": asset-> {        "_id": _id,        "url": url,        "width": metadata.dimensions.width,        "height": metadata.dimensions.height      }    }  },  }
 export type ArticleBySlugQueryResult = {
   _id: string;
   title: string | null;
@@ -698,6 +574,11 @@ export type ArticleBySlugQueryResult = {
   publishedAt: string | null;
   pinned: boolean | null;
   isAiGenerated: boolean | null;
+  mainImage: {
+    image: string | null;
+    width: number | null;
+    height: number | null;
+  };
   body: Array<
     | {
         children?: Array<{
@@ -760,12 +641,20 @@ export type ArticleBySlugQueryResult = {
         _key: string;
       }
   > | null;
-  mainImage: {
-    image: string | null;
-    width: number | null;
-    height: number | null;
-  };
 } | null;
+
+// Source: src/sanity/queries/article.query.ts
+// Variable: articleNeighboursQuery
+// Query: *[_type == "article"] | order(pinned desc, publishedAt desc, _createdAt desc) {    "slug": slug.current,    title,  }
+export type ArticleNeighboursQueryResult = Array<{
+  slug: string | null;
+  title: string | null;
+}>;
+
+// Source: src/sanity/queries/article.query.ts
+// Variable: articleSlugsQuery
+// Query: *[_type == "article" && defined(slug.current)].slug.current
+export type ArticleSlugsQueryResult = Array<string | null>;
 
 // Source: src/sanity/queries/articleUrl.query.ts
 // Variable: articleUrlsListQuery
@@ -1066,9 +955,11 @@ export type LatestTimelinesQueryResult = Array<{
 import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
-    '\n  *[_type == "article"]\n    | order(pinned desc, publishedAt desc, _createdAt desc) {\n      \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  body[] {\n    ...,\n\n    _type == "image" => {\n      ...,\n      "asset": asset-> {\n        "_id": _id,\n        "url": url,\n        "width": metadata.dimensions.width,\n        "height": metadata.dimensions.height\n      }\n    }\n  },\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n    }\n': ArticlesListQueryResult;
-    '\n  *[_type == "article" && pinned == true]\n    | order(publishedAt desc, _createdAt desc)[0...3] {\n      \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  body[] {\n    ...,\n\n    _type == "image" => {\n      ...,\n      "asset": asset-> {\n        "_id": _id,\n        "url": url,\n        "width": metadata.dimensions.width,\n        "height": metadata.dimensions.height\n      }\n    }\n  },\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n    }\n': PinnedArticlesQueryResult;
-    '\n  *[_type == "article" && slug.current == $slug][0] {\n    \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  body[] {\n    ...,\n\n    _type == "image" => {\n      ...,\n      "asset": asset-> {\n        "_id": _id,\n        "url": url,\n        "width": metadata.dimensions.width,\n        "height": metadata.dimensions.height\n      }\n    }\n  },\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n  }\n': ArticleBySlugQueryResult;
+    '\n  *[_type == "article"]\n    | order(pinned desc, publishedAt desc, _createdAt desc) {\n      \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n    }\n': ArticlesListQueryResult;
+    '\n  *[_type == "article" && pinned == true]\n    | order(publishedAt desc, _createdAt desc)[0...3] {\n      \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n    }\n': PinnedArticlesQueryResult;
+    '\n  *[_type == "article" && slug.current == $slug][0] {\n    \n  \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n\n  body[] {\n    ...,\n\n    _type == "image" => {\n      ...,\n      "asset": asset-> {\n        "_id": _id,\n        "url": url,\n        "width": metadata.dimensions.width,\n        "height": metadata.dimensions.height\n      }\n    }\n  },\n\n  }\n': ArticleBySlugQueryResult;
+    '\n  *[_type == "article"] | order(pinned desc, publishedAt desc, _createdAt desc) {\n    "slug": slug.current,\n    title,\n  }\n': ArticleNeighboursQueryResult;
+    '\n  *[_type == "article" && defined(slug.current)].slug.current\n': ArticleSlugsQueryResult;
     '\n*[_type == "articleUrl"] | order(_createdAt asc) {\n  \n_id,\nname,\nurl,\n\n}': ArticleUrlsListQueryResult;
     '\n  *[_type == "dailyApp"] | order(_createdAt desc) {\n    _id,\n    name,\n    description,\n    category,\n\n    "logo": select(\n      logo.type == "url" => {\n        "type": "url",\n        "value": logo.url\n      },\n      logo.type == "upload" => {\n        "type": "upload",\n        "value": logo.image.asset->url\n      },\n      logo.type == "icon" => {\n        "type": "icon",\n        "value": logo.icon\n      }\n    ),\n\n    url,\n\n    "button": {\n      "label": button.label,\n      "backgroundColor": button.backgroundColor.hex,\n      "textColor": button.textColor.hex\n    }\n  }\n': DailyAppListQueryResult;
     '\n*[_type == "project"] | order(date desc) {\n  \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n\n}': ProjectsListQueryResult;

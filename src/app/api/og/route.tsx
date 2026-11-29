@@ -15,6 +15,10 @@ export const runtime = "nodejs";
 const FONT_CHARSET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?'\"-–—:;()&/@#%+";
 
+// Computed once per module instance so the image output is stable across
+// requests (avoids a time-dependent draw on every render).
+const OG_YEAR = new Date().getFullYear();
+
 const fontCache = new Map<number, Promise<ArrayBuffer>>();
 
 function loadGoogleFont(weight: number): Promise<ArrayBuffer> {
@@ -240,7 +244,7 @@ export async function GET(req: NextRequest) {
                 tw="text-[12px] font-light"
                 style={{ color: c.muted, opacity: 0.5 }}
               >
-                {new Date().getFullYear()}
+                {OG_YEAR}
               </span>
             </div>
           </div>
@@ -281,6 +285,10 @@ export async function GET(req: NextRequest) {
       {
         width: 1200,
         height: 630,
+        headers: {
+          "Cache-Control":
+            "public, max-age=0, s-maxage=31536000, stale-while-revalidate=86400",
+        },
         fonts: [
           {
             name: "Bricolage Grotesque",

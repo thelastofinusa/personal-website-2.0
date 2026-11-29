@@ -5,7 +5,11 @@ import type {
 } from "~/sanity.types";
 import { sanityQuery } from "../lib/fetch";
 
-const articleList = `
+// ─────────────────────────────────────────
+// List projections (no body — lean)
+// ─────────────────────────────────────────
+
+const articleListItem = `
   _id,
   title,
   "slug": slug.current,
@@ -13,6 +17,34 @@ const articleList = `
   publishedAt,
   pinned,
   isAiGenerated,
+
+  "mainImage": {
+    "image": mainImage.asset->url,
+    "width": mainImage.asset->metadata.dimensions.width,
+    "height": mainImage.asset->metadata.dimensions.height
+  },
+`;
+
+const articlesListQuery = defineQuery(`
+  *[_type == "article"]
+    | order(pinned desc, publishedAt desc, _createdAt desc) {
+      ${articleListItem}
+    }
+`);
+
+const pinnedArticlesQuery = defineQuery(`
+  *[_type == "article" && pinned == true]
+    | order(publishedAt desc, _createdAt desc)[0...3] {
+      ${articleListItem}
+    }
+`);
+
+// ─────────────────────────────────────────
+// Detail projection (includes body)
+// ─────────────────────────────────────────
+
+const articleDetail = `
+  ${articleListItem}
 
   body[] {
     ...,
@@ -27,64 +59,58 @@ const articleList = `
       }
     }
   },
-
-  "mainImage": {
-    "image": mainImage.asset->url,
-    "width": mainImage.asset->metadata.dimensions.width,
-    "height": mainImage.asset->metadata.dimensions.height
-  },
 `;
-
-const articlesListQuery = defineQuery(`
-  *[_type == "article"]
-    | order(pinned desc, publishedAt desc, _createdAt desc) {
-      ${articleList}
-    }
-`);
-
-const pinnedArticlesQuery = defineQuery(`
-  *[_type == "article" && pinned == true]
-    | order(publishedAt desc, _createdAt desc)[0...3] {
-      ${articleList}
-    }
-`);
 
 const articleBySlugQuery = defineQuery(`
   *[_type == "article" && slug.current == $slug][0] {
-    ${articleList}
+    ${articleDetail}
   }
 `);
 
-const query = {
-  all: articlesListQuery,
-  pinned: pinnedArticlesQuery,
-  slug: articleBySlugQuery,
-};
+// Lean neighbours: just slug + title, same ordering as the list.
+const articleNeighboursQuery = defineQuery(`
+  *[_type == "article"] | order(pinned desc, publishedAt desc, _createdAt desc) {
+    "slug": slug.current,
+    title,
+  }
+`);
+
+const articleSlugsQuery = defineQuery(`
+  *[_type == "article" && defined(slug.current)].slug.current
+`);
 
 export async function fetchAllArticles(): Promise<ArticlesListQueryResult> {
-  return sanityQuery<ArticlesListQueryResult>({ query: query.all });
+  return sanityQuery<ArticlesListQueryResult>({ query: articlesListQuery });
 }
 
 export async function fetchPinnedArticles(): Promise<ArticlesListQueryResult> {
-  return sanityQuery<ArticlesListQueryResult>({ query: query.pinned });
+  return sanityQuery<ArticlesListQueryResult>({ query: pinnedArticlesQuery });
 }
+
+export async function fetchAllArticleSlugs(): Promise<string[]> {
+  return sanityQuery<string[]>({ query: articleSlugsQuery });
+}
+
+export type Neighbour = { slug: string | null; title: string | null };
 
 export async function fetchArticleBySlug(slug: string): Promise<{
   article: ArticleBySlugQueryResult | null;
-  previousArticle: ArticleBySlugQueryResult | null;
-  nextArticle: ArticleBySlugQueryResult | null;
+  previousArticle: Neighbour | null;
+  nextArticle: Neighbour | null;
 }> {
-  const articles = await fetchAllArticles();
-  const index = articles.findIndex((article) => article.slug === slug);
+  const [singleArticle, neighbours] = await Promise.all([
+    sanityQuery<ArticleBySlugQueryResult | null>({
+      query: articleBySlugQuery,
+      params: { slug },
+    }),
+    sanityQuery<Neighbour[]>({ query: articleNeighboursQuery }),
+  ]);
 
-  const singleArticle = await sanityQuery<ArticleBySlugQueryResult | null>({
-    query: query.slug,
-    params: { slug },
-  });
+  const index = neighbours.findIndex((n) => n.slug === slug);
 
   return {
     article: singleArticle,
-    previousArticle: articles[index - 1] ?? null,
-    nextArticle: articles[index + 1] ?? null,
+    previousArticle: neighbours[index - 1] ?? null,
+    nextArticle: neighbours[index + 1] ?? null,
   };
 }

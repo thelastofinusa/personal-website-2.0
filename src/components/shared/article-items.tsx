@@ -107,7 +107,7 @@ function ArticleItems({
           exit="exit"
           layout
           viewport={{ once: true, margin: "-50px" }}
-          onMouseEnter={() => handleMouseEnter(index)}
+          onMouseEnter={(e) => handleMouseEnter(article._id, e)}
           onMouseLeave={handleMouseLeave}
         >
           <ArticleItem article={article} className={className} />

@@ -82,6 +82,7 @@ export const DailyApps: React.FC<{ apps: DailyAppListQueryResult }> = ({
         <CustomImage
           width={64}
           height={64}
+          sizes="64px"
           src={app.logo.value as string}
           alt={app.name as string}
           className={cn("object-contain", className)}

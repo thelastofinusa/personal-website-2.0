@@ -7,9 +7,9 @@ import { FileIcon } from "@react-symbols/icons/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { CopyButton } from "@/components/reusable/chanhdai/copy-button";
 import { CustomImage } from "@/components/shared/image";
+import { SyntaxHighlighter } from "@/lib/syntax-highlighter";
 import { cn } from "@/lib/utils";
 import { LinkPreview } from "../reusable/aceternity/link-preview";
 import { Frame } from "../reusable/reui/frame";
@@ -198,6 +198,9 @@ const LANGUAGE_EXTENSIONS: Record<string, string> = {
   sh: "sh",
   batch: "bat",
   groq: "groq",
+  golang: "go",
+  batchfile: "bat",
+  text: "txt",
 };
 
 function getLanguageExtension(language?: string) {
@@ -493,6 +496,7 @@ export const PortableText = ({ value, className }: Props) => {
                   className="h-auto w-full object-cover"
                   width={value.asset.width}
                   height={value.asset.height}
+                  sizes="100vw"
                 />
               </div>
 

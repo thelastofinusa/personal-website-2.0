@@ -385,6 +385,8 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
               alt={siteConfig.author.name}
               width={14}
               height={14}
+              sizes="14px"
+              loading="eager"
               className={cn(
                 "shrink-0 rounded-sm",
                 isWindow ? "size-3.5" : "size-2.5",
@@ -577,6 +579,8 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
             alt={siteConfig.author.name}
             width={14}
             height={14}
+            sizes="14px"
+            loading="eager"
             className={cn(
               "shrink-0 rounded-full",
               isWindow ? "size-3.5" : "size-2.5",

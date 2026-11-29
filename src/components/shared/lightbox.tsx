@@ -203,7 +203,7 @@ export function ImageLightbox({
                 alt={current.alt ?? ""}
                 draggable={false}
                 preload
-                quality={100}
+                sizes="(min-width:1024px) 960px, 100vw"
                 className="max-h-[75vh] w-max max-w-full object-contain select-none"
               />
             </motion.div>

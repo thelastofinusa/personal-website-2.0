@@ -127,6 +127,7 @@ export const SnapshotsGallery: React.FC<SnapshotsGalleryProps> = ({
                   alt={`${altPrefix} ${index + 1}`}
                   width={800}
                   height={1000}
+                  sizes="100vw"
                   onLoad={() => {
                     if (
                       !hasUserInteractedMobile.current &&
@@ -230,6 +231,7 @@ export const SnapshotsGallery: React.FC<SnapshotsGalleryProps> = ({
                   alt={`${altPrefix} ${index + 1}`}
                   width={1000}
                   height={1200}
+                  sizes="100vw"
                   className={cn(
                     "absolute inset-0 size-full object-cover object-[50%_30%] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
                     isActive

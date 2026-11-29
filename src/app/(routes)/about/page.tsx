@@ -3,6 +3,7 @@ import { siteConfig } from "@/config/site.config";
 import { navLinksData } from "@/constants/navigation";
 import { fetchGitHubContributions } from "@/lib/github-contributions";
 import { getOgImage } from "@/lib/og";
+import { buildArticlePreviews } from "@/lib/previews";
 import { fetchPinnedArticles } from "@/sanity/queries/article.query";
 import { fetchDailyApp } from "@/sanity/queries/dailyApp.query";
 import { fetchSnapshots } from "@/sanity/queries/snapshot.query";
@@ -56,6 +57,7 @@ export default async function About() {
   const contributions = await fetchGitHubContributions(
     siteConfig.author.username,
   );
+  const previews = buildArticlePreviews(articles);
 
   return (
     <AboutPageClient
@@ -65,6 +67,7 @@ export default async function About() {
       contributions={contributions}
       dailyApps={dailyApps}
       testimonials={testimonials}
+      previews={previews}
     />
   );
 }

@@ -15,10 +15,12 @@ import { PortableText } from "@/components/shared/portable-text";
 import { QuickHero } from "@/components/shared/quick-hero";
 import type { ArticleBySlugQueryResult } from "~/sanity.types";
 
+type Neighbour = { slug: string | null; title: string | null };
+
 export const ArticleDetailsClient: React.FC<{
   article: ArticleBySlugQueryResult;
-  previousArticle: ArticleBySlugQueryResult;
-  nextArticle: ArticleBySlugQueryResult;
+  previousArticle: Neighbour | null;
+  nextArticle: Neighbour | null;
 }> = ({ article, nextArticle, previousArticle }) => {
   const { play } = useSoundFx();
 
@@ -45,6 +47,8 @@ export const ArticleDetailsClient: React.FC<{
                         width={article?.mainImage.width as number}
                         height={article?.mainImage.height as number}
                         loading="eager"
+                        preload
+                        sizes="(min-width:1024px) 960px, 100vw"
                       />
                     </div>
                   </Frame>

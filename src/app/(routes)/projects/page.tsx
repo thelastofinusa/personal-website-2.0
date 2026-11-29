@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { siteConfig } from "@/config/site.config";
 import { navLinksData } from "@/constants/navigation";
 import { getOgImage } from "@/lib/og";
+import { buildProjectPreviews } from "@/lib/previews";
 import { fetchAllProjects } from "@/sanity/queries/project.query";
 import { fetchAllProjectFilters } from "@/sanity/queries/projectFilter.query";
 import { ProjectsPageClient } from "./_components/client";
@@ -50,10 +51,15 @@ export const metadata: Metadata = {
 export default async function Projects() {
   const projects = await fetchAllProjects();
   const projectFilters = await fetchAllProjectFilters();
+  const previews = await buildProjectPreviews(projects);
 
   return (
     <Suspense fallback={<ProjectsPageLoading />}>
-      <ProjectsPageClient initialProjects={projects} filters={projectFilters} />
+      <ProjectsPageClient
+        initialProjects={projects}
+        filters={projectFilters}
+        previews={previews}
+      />
     </Suspense>
   );
 }

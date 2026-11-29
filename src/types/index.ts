@@ -1,4 +1,3 @@
-import type { MotionValue } from "motion/react";
 import type React from "react";
 import type { IconComponent } from "reicon-react";
 import type { PortableTextBlock } from "sanity";
@@ -70,36 +69,36 @@ export interface IQuickHeroProps {
   };
 }
 
+export type PreviewImage = { src: string; width: number; height: number };
+
+export type PreviewItem = {
+  /** Sanity _id of the project or article. The lookup key (never a list index). */
+  id: string;
+  /** Tab title in the compact browser frame. */
+  title: string;
+  /** What the address bar shows. Never an image URL. */
+  href: string;
+  /** Preferred image: OG image (projects) or Sanity mainImage (articles). */
+  image: PreviewImage | null;
+  /** Fallback when `image` is missing or fails to load: the Sanity mainImage. */
+  fallback: PreviewImage | null;
+};
+
 export interface IImagePreviewContextType {
-  handleMouseEnter: (index: number) => void;
+  handleMouseEnter: (id: string, event?: React.MouseEvent) => void;
   handleMouseLeave: () => void;
 }
 
 export interface IImagePreviewPortalProps {
-  springY: MotionValue<number>;
-  springX: MotionValue<number>;
-  previewRef: React.RefObject<HTMLDivElement | null>;
+  previews: PreviewItem[];
+  activeId: string | null;
   maxWidth: number;
-  activeIndex: number | null;
-  images: {
-    alt?: string;
-    url: string;
-    ogUrl?: string;
-    width?: number;
-    height?: number;
-  }[];
-  panelRef: React.RefObject<HTMLDivElement | null>;
-  imageTrackRef: React.RefObject<HTMLDivElement | null>;
 }
 
 export interface IImagePreviewProviderProps {
   children: React.ReactNode;
-  images: {
-    alt?: string;
-    url: string;
-    ogUrl?: string;
-    width?: number;
-    height?: number;
-  }[];
+  previews: PreviewItem[];
   maxWidth?: number;
+  /** The preview follows each image's height, up to this limit. */
+  maxHeight?: number;
 }
