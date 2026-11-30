@@ -2,6 +2,7 @@
 "use client";
 
 import { ImageOff } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Image, { type ImageProps as NextImageProps } from "next/image";
 import {
   type CSSProperties,
@@ -20,7 +21,134 @@ interface CustomImageProps
   fallbackSrc?: string | null;
   onError?: ReactEventHandler<HTMLImageElement>;
   onLoad?: ReactEventHandler<HTMLImageElement>;
+  /**
+   * Wraps the image in a relative container and shows a skeleton while
+   * loading. Opt-in so existing usages keep their layout.
+   */
+  showStatus?: boolean;
+  containerClassName?: string;
+  unavailableLabel?: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Loading: webpage wireframe + shimmer sweep                                */
+/* -------------------------------------------------------------------------- */
+
+const bar = "absolute rounded-full bg-foreground/[0.07]";
+
+function ImageSkeleton() {
+  return (
+    <motion.span
+      aria-hidden="true"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className="bg-muted/60 pointer-events-none absolute inset-0 block overflow-hidden"
+    >
+      {/* nav */}
+      <span className={cn(bar, "top-[7%] left-[5%] h-[3.5%] w-[10%]")} />
+      <span className={cn(bar, "top-[7%] right-[5%] h-[3.5%] w-[26%]")} />
+
+      {/* headline + copy + button */}
+      <span className={cn(bar, "top-[28%] left-[5%] h-[7%] w-[48%]")} />
+      <span className={cn(bar, "top-[39%] left-[5%] h-[7%] w-[36%]")} />
+      <span className={cn(bar, "top-[54%] left-[5%] h-[3%] w-[44%]")} />
+      <span className={cn(bar, "top-[60%] left-[5%] h-[3%] w-[32%]")} />
+      <span className={cn(bar, "top-[70%] left-[5%] h-[8%] w-[16%]")} />
+
+      {/* hero visual */}
+      <span className="bg-foreground/6 absolute top-[24%] right-[5%] h-[52%] w-[32%] rounded-xl" />
+
+      {/* shimmer sweep */}
+      <motion.span
+        className="absolute inset-y-0 left-0 w-2/3 -skew-x-12"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 9%, transparent), transparent)",
+        }}
+        initial={{ x: "-120%" }}
+        animate={{ x: "260%" }}
+        transition={{
+          duration: 1.6,
+          ease: "linear",
+          repeat: Number.POSITIVE_INFINITY,
+          repeatDelay: 0.2,
+        }}
+      />
+    </motion.span>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Unavailable: dot grid + vignette + icon tile + label                      */
+/* -------------------------------------------------------------------------- */
+
+function ImageUnavailable({
+  alt,
+  label,
+  className,
+  style,
+}: {
+  alt: string;
+  label: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span
+      role="img"
+      aria-label={alt || label}
+      data-error={true}
+      className={cn(
+        "bg-muted/40 text-foreground @container relative flex items-center justify-center overflow-hidden select-none",
+        className,
+      )}
+      style={style}
+    >
+      {/* dot grid, faded toward the edges */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 opacity-[0.14]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+          backgroundSize: "14px 14px",
+          maskImage:
+            "radial-gradient(ellipse at center, black 20%, transparent 75%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse at center, black 20%, transparent 75%)",
+        }}
+      />
+      {/* soft glow behind the tile */}
+      <span
+        aria-hidden="true"
+        className="bg-foreground/4 absolute size-1/2 rounded-full blur-2xl"
+      />
+
+      <motion.span
+        initial={{ opacity: 0, y: 6, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="relative flex flex-col items-center gap-2.5"
+      >
+        <span className="bg-background/80 ring-border/70 text-muted-foreground flex size-10 items-center justify-center rounded-xl shadow-sm ring-1 backdrop-blur-sm">
+          <ImageOff aria-hidden="true" className="size-4.5" strokeWidth={1.6} />
+        </span>
+        <span className="hidden flex-col items-center gap-0.5 text-center @[180px]:flex">
+          <span className="text-foreground/80 text-xs font-medium">
+            {label}
+          </span>
+          <span className="text-muted-foreground text-[11px]">
+            Couldn't load this image
+          </span>
+        </span>
+      </motion.span>
+    </span>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 
 export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
   (
@@ -36,6 +164,9 @@ export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
       style,
       onError,
       onLoad,
+      showStatus = false,
+      containerClassName,
+      unavailableLabel = "Preview unavailable",
       ...props
     },
     ref,
@@ -58,7 +189,6 @@ export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
 
     const current = candidates.find((candidate) => !failed.includes(candidate));
 
-    // Unavailable state: calm, clean surface with a centered icon.
     if (!current) {
       const fallbackStyle: CSSProperties = {
         ...(!props.fill && width && height
@@ -68,23 +198,12 @@ export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
       };
 
       return (
-        <span
-          role="img"
-          aria-label={alt || "Image unavailable"}
-          data-error={true}
-          className={cn(
-            "flex items-center justify-center select-none",
-            "bg-muted/40 text-muted-foreground/65",
-            className,
-          )}
+        <ImageUnavailable
+          alt={alt}
+          label={unavailableLabel}
+          className={className}
           style={fallbackStyle}
-        >
-          <ImageOff
-            aria-hidden="true"
-            className="h-5 max-h-[40%] w-5 max-w-[40%]"
-            strokeWidth={1.6}
-          />
-        </span>
+        />
       );
     }
 
@@ -109,10 +228,14 @@ export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
       width,
       height,
       quality,
-      // Smoothly fades in as soon as the image is ready.
       className: cn(
-        "transition-opacity duration-300 ease-out",
-        !isLoaded ? "bg-muted/50 text-transparent opacity-0" : "opacity-100",
+        "transition-opacity duration-500 ease-out",
+        showStatus && "relative",
+        !isLoaded
+          ? showStatus
+            ? "text-transparent opacity-0"
+            : "bg-muted/50 text-transparent opacity-0"
+          : "opacity-100",
         className,
       ),
       style,
@@ -121,18 +244,32 @@ export const CustomImage = forwardRef<HTMLImageElement, CustomImageProps>(
       onError: handleError,
     } as const;
 
-    // Sanity assets are resized by Sanity's own CDN: no Vercel optimizer, no function.
+    let image: React.ReactNode;
     if (isSanityImage(current)) {
-      return <Image loader={sanityLoader} {...baseProps} />;
+      // Sanity's own CDN resizes: no Vercel optimizer, no function.
+      image = <Image loader={sanityLoader} {...baseProps} />;
+    } else if (current.startsWith("/")) {
+      image = <Image {...baseProps} />;
+    } else {
+      // Third-party URLs (OG images, daily-app logos) load directly, no proxy.
+      image = <Image unoptimized {...baseProps} />;
     }
 
-    // Local assets go through the default loader.
-    if (current.startsWith("/")) {
-      return <Image {...baseProps} />;
-    }
+    if (!showStatus) return image;
 
-    // Third-party URLs (OG images, daily-app logos) load directly, no proxy.
-    return <Image unoptimized {...baseProps} />;
+    return (
+      <span
+        className={cn(
+          "relative block overflow-hidden",
+          containerClassName ?? "size-full",
+        )}
+      >
+        <AnimatePresence>
+          {!isLoaded && <ImageSkeleton key="skeleton" />}
+        </AnimatePresence>
+        {image}
+      </span>
+    );
   },
 );
 

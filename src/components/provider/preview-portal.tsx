@@ -38,27 +38,62 @@ const HEIGHT_SPRING = {
   damping: 28,
   mass: 0.8,
 };
-const SLIDE_TRANSITION = { duration: 0.42, ease: [0.22, 1, 0.36, 1] } as const;
 const EASE_IN = [0.22, 1, 0.36, 1] as const;
 const EASE_OUT = [0.25, 0.46, 0.45, 0.94] as const;
+
+const REVEAL_TRANSITION = {
+  duration: 0.65,
+  ease: [0.76, 0, 0.24, 1],
+} as const;
+
+// Outer layer: a clip-path wipe in the direction of travel.
+// The outgoing layer stays fully clipped-open underneath, then fades out.
+const layerVariants: Variants = {
+  enter: (direction: 1 | -1) => ({
+    clipPath: direction > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)",
+  }),
+  center: {
+    clipPath: "inset(0% 0% 0% 0%)",
+    opacity: 1,
+    transition: REVEAL_TRANSITION,
+  },
+  exit: {
+    clipPath: "inset(0% 0% 0% 0%)",
+    opacity: 0,
+    transition: {
+      clipPath: { duration: 0 },
+      opacity: { duration: 0.35, delay: 0.3, ease: "easeOut" },
+    },
+  },
+};
+
+// Inner layer: image settles from zoomed + blurred (parallax),
+// and the outgoing image drifts away, dims and blurs.
+const imageVariants: Variants = {
+  enter: (direction: 1 | -1) => ({
+    y: direction > 0 ? "14%" : "-14%",
+    scale: 1.18,
+    filter: "blur(10px) brightness(1)",
+  }),
+  center: {
+    y: "0%",
+    scale: 1,
+    filter: "blur(0px) brightness(1)",
+    transition: { ...REVEAL_TRANSITION, duration: 0.8 },
+  },
+  exit: (direction: 1 | -1) => ({
+    y: direction > 0 ? "-10%" : "10%",
+    scale: 1.06,
+    filter: "blur(6px) brightness(0.75)",
+    transition: REVEAL_TRANSITION,
+  }),
+};
 
 // Used until an image reports its real size. og:image is almost always 1.91:1.
 const DEFAULT_ASPECT = 1200 / 630;
 
 // Very wide images would otherwise make the frame a thin strip.
 const MIN_HEIGHT = 120;
-
-const slideVariants: Variants = {
-  enter: (direction: 1 | -1) => ({
-    y: direction > 0 ? "100%" : "-100%",
-  }),
-  center: {
-    y: "0%",
-  },
-  exit: (direction: 1 | -1) => ({
-    y: direction > 0 ? "-100%" : "100%",
-  }),
-};
 
 export const ImagePortal: React.FC<ImagePortalProps> = ({
   activeId,
@@ -213,24 +248,30 @@ export const ImagePortal: React.FC<ImagePortalProps> = ({
                   <motion.div
                     key={display.id}
                     custom={direction}
-                    variants={slideVariants}
+                    variants={layerVariants}
                     initial="enter"
                     animate="center"
                     exit="exit"
-                    transition={SLIDE_TRANSITION}
-                    className="absolute inset-0 will-change-transform"
+                    className="absolute inset-0 will-change-[clip-path]"
                   >
-                    <CustomImage
-                      src={source?.src}
-                      fallbackSrc={display.fallback?.src ?? null}
-                      width={source?.width ?? 1200}
-                      height={source?.height ?? 630}
-                      sizes={`${maxWidth}px`}
-                      alt={display.title}
-                      loading="eager"
-                      onLoad={(event) => handleImageLoad(display.id, event)}
-                      className="size-full object-cover object-top"
-                    />
+                    <motion.div
+                      custom={direction}
+                      variants={imageVariants}
+                      className="size-full will-change-transform"
+                    >
+                      <CustomImage
+                        showStatus
+                        src={source?.src}
+                        fallbackSrc={display.fallback?.src ?? null}
+                        width={source?.width ?? 1200}
+                        height={source?.height ?? 630}
+                        sizes={`${maxWidth}px`}
+                        alt={display.title}
+                        loading="eager"
+                        onLoad={(event) => handleImageLoad(display.id, event)}
+                        className="size-full object-cover object-top"
+                      />
+                    </motion.div>
                   </motion.div>
                 )}
               </AnimatePresence>
