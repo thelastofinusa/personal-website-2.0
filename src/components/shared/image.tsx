@@ -14,6 +14,7 @@ import {
 } from "react";
 import { isSanityImage, sanityLoader } from "@/lib/image-loader";
 import { cn } from "@/lib/utils";
+import { GallerySlash } from "reicon-react";
 
 interface CustomImageProps
   extends Omit<NextImageProps, "src" | "onError" | "onLoad"> {
@@ -133,7 +134,7 @@ function ImageUnavailable({
         className="relative flex flex-col items-center gap-2.5"
       >
         <span className="bg-background/80 ring-border/70 text-muted-foreground flex size-10 items-center justify-center rounded-xl shadow-sm ring-1 backdrop-blur-sm">
-          <ImageOff aria-hidden="true" className="size-4.5" strokeWidth={1.6} />
+          <GallerySlash aria-hidden="true" className="size-4.5" strokeWidth={1.6} />
         </span>
         <span className="hidden flex-col items-center gap-0.5 text-center @[180px]:flex">
           <span className="text-foreground/80 text-xs font-medium">
