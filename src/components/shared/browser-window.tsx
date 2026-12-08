@@ -237,7 +237,7 @@ export const BrowserWindow: React.FC<BrowserWindowProps> = ({
         {...dragProps}
         className={cn(
           "grid w-full shrink-0 items-center gap-3 select-none",
-          "border-b border-black/10 bg-[#f5f5f7]/90 backdrop-blur-xl dark:border-white/10 dark:bg-[#2c2c2e]/90",
+          "bg-[#f5f5f7]/90 backdrop-blur-xl dark:bg-[#2c2c2e]/90",
           isWindow
             ? "h-11 grid-cols-[1fr_minmax(0,30rem)_1fr] px-3.5"
             : "h-8 grid-cols-[1fr_minmax(0,13rem)_1fr] px-2.5",
