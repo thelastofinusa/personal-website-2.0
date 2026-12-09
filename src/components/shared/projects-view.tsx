@@ -123,6 +123,20 @@ function isPeekClick(event: React.MouseEvent) {
     : event.ctrlKey && !event.metaKey;
 }
 
+// Projects with `show` on and a slug link to their detail page
+// (/projects/<slug>); everything else falls back to the external project URL.
+function projectLinkHref(item: Project) {
+  const { slug, show } = item.extraDetails ?? {};
+  return show && slug?.current
+    ? `/projects/${slug.current}`
+    : (item.url ?? "#");
+}
+
+function projectLinkIsExternal(item: Project) {
+  const { slug, show } = item.extraDetails ?? {};
+  return !(show && slug?.current);
+}
+
 function useProjectCardClick(item: Project, projects: ProjectsListQueryResult) {
   const { canPeek } = usePeekShortcut();
   const { openPreview, currentProject } = useLivePreview();
@@ -182,6 +196,9 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
   const formattedIndex = String(displayIndex + 1).padStart(2, "0");
   const isLessImportant = importance === "less-important";
 
+  const href = projectLinkHref(item);
+  const isExternal = projectLinkIsExternal(item);
+
   return (
     <motion.div
       custom={displayIndex}
@@ -194,9 +211,9 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
     >
       <Container className="px-0!">
         <Link
-          href={(item.url ?? "#") as Route}
-          target="_blank"
-          rel="noreferrer"
+          href={href as Route}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noreferrer" : undefined}
           onClick={onClick}
           onMouseEnter={(e) => handleMouseEnter(item._id, e)}
           onMouseLeave={handleMouseLeave}
@@ -270,11 +287,14 @@ const ProjectGridItem: React.FC<ProjectItemProps> = ({
   const icon = getFilterIcon(tabFilters, activeTab);
   const isLessImportant = importance === "less-important";
 
+  const href = projectLinkHref(item);
+  const isExternal = projectLinkIsExternal(item);
+
   return (
     <MotionLink
-      href={(item.url ?? "#") as Route}
-      target="_blank"
-      rel="noreferrer"
+      href={href as Route}
+      target={isExternal ? "_blank" : undefined}
+      rel={isExternal ? "noreferrer" : undefined}
       custom={displayIndex}
       {...MOTION_ITEM_PROPS}
       onClick={onClick}

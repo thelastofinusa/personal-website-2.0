@@ -293,6 +293,44 @@ export type Slug = {
   source?: string;
 };
 
+export type ExtraDetails = {
+  _type: "extraDetails";
+  slug?: Slug;
+  show?: boolean;
+  repoUrl?: string;
+  status?: "Live" | "In progress" | "Open source" | "Archived";
+  role?: string;
+  duration?: string;
+  category?: string;
+  overview?: string;
+  highlights?: Array<{
+    title?: string;
+    body?: string;
+    _key: string;
+  }>;
+  story?: Array<{
+    label?: string;
+    title?: string;
+    body?: string;
+    _key: string;
+  }>;
+  gallery?: Array<{
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    caption?: string;
+    _type: "image";
+    _key: string;
+  }>;
+  stack?: Array<{
+    group?: string;
+    items?: Array<string>;
+    _key: string;
+  }>;
+};
+
 export type ProjectFilter = {
   _id: string;
   _type: "projectFilter";
@@ -331,6 +369,7 @@ export type Project = {
   };
   date?: string;
   description?: string;
+  extraDetails?: ExtraDetails;
   tags?: Array<string>;
   filters?: Array<
     {
@@ -508,6 +547,7 @@ export type AllSanitySchemaTypes =
   | ArticleUrl
   | Article
   | Slug
+  | ExtraDetails
   | ProjectFilter
   | ProjectFilterReference
   | Project
@@ -716,7 +756,7 @@ export type DailyAppListQueryResult = Array<{
 
 // Source: src/sanity/queries/project.query.ts
 // Variable: projectsListQuery
-// Query: *[_type == "project"] | order(date desc) {  _id,name,url,embeddable,importance,"mainImage": {  "image": mainImage.asset->url,  "width": mainImage.asset->metadata.dimensions.width,  "height": mainImage.asset->metadata.dimensions.height},date,description,tags,"filters": filters[]->value.current}
+// Query: *[_type == "project"] | order(date desc) {  _id,name,url,embeddable,importance,"mainImage": {  "image": mainImage.asset->url,  "width": mainImage.asset->metadata.dimensions.width,  "height": mainImage.asset->metadata.dimensions.height},date,description,tags,"filters": filters[]->value.current,  // Only the slug and show flag are needed on the list so project cards can  // route to /projects/<slug> when visible, otherwise fall back to the URL.  extraDetails {    slug,    show  }}
 export type ProjectsListQueryResult = Array<{
   _id: string;
   name: string | null;
@@ -732,11 +772,15 @@ export type ProjectsListQueryResult = Array<{
   description: string | null;
   tags: Array<string> | null;
   filters: Array<string | null> | null;
+  extraDetails: {
+    slug: Slug | null;
+    show: boolean | null;
+  } | null;
 }>;
 
 // Source: src/sanity/queries/project.query.ts
 // Variable: featuredProjectsQuery
-// Query: *[_type == "project" && featured == true]  | order(_createdAt desc)[0...4] {    _id,name,url,embeddable,importance,"mainImage": {  "image": mainImage.asset->url,  "width": mainImage.asset->metadata.dimensions.width,  "height": mainImage.asset->metadata.dimensions.height},date,description,tags,"filters": filters[]->value.current  }
+// Query: *[_type == "project" && featured == true]  | order(_createdAt desc)[0...4] {    _id,name,url,embeddable,importance,"mainImage": {  "image": mainImage.asset->url,  "width": mainImage.asset->metadata.dimensions.width,  "height": mainImage.asset->metadata.dimensions.height},date,description,tags,"filters": filters[]->value.current,    extraDetails {      slug,      show    }  }
 export type FeaturedProjectsQueryResult = Array<{
   _id: string;
   name: string | null;
@@ -752,7 +796,74 @@ export type FeaturedProjectsQueryResult = Array<{
   description: string | null;
   tags: Array<string> | null;
   filters: Array<string | null> | null;
+  extraDetails: {
+    slug: Slug | null;
+    show: boolean | null;
+  } | null;
 }>;
+
+// Source: src/sanity/queries/project.query.ts
+// Variable: projectBySlugQuery
+// Query: *[_type == "project" && extraDetails.slug.current == $slug][0] {    _id,name,url,embeddable,importance,"mainImage": {  "image": mainImage.asset->url,  "width": mainImage.asset->metadata.dimensions.width,  "height": mainImage.asset->metadata.dimensions.height},date,description,tags,"filters": filters[]->value.current,    extraDetails {    slug,    show,    repoUrl,    status,    role,    duration,    category,    overview,    highlights[] {      title,      body    },    story[] {      label,      title,      body    },    gallery[] {      "image": asset->url,      "width": asset->metadata.dimensions.width,      "height": asset->metadata.dimensions.height,      alt,      caption    },    stack[] {      group,      items    }  }}
+export type ProjectBySlugQueryResult = {
+  _id: string;
+  name: string | null;
+  url: string | null;
+  embeddable: boolean | null;
+  importance: "important" | "less-important" | null;
+  mainImage: {
+    image: string | null;
+    width: number | null;
+    height: number | null;
+  };
+  date: string | null;
+  description: string | null;
+  tags: Array<string> | null;
+  filters: Array<string | null> | null;
+  extraDetails: {
+    slug: Slug | null;
+    show: boolean | null;
+    repoUrl: string | null;
+    status: "Archived" | "In progress" | "Live" | "Open source" | null;
+    role: string | null;
+    duration: string | null;
+    category: string | null;
+    overview: string | null;
+    highlights: Array<{
+      title: string | null;
+      body: string | null;
+    }> | null;
+    story: Array<{
+      label: string | null;
+      title: string | null;
+      body: string | null;
+    }> | null;
+    gallery: Array<{
+      image: string | null;
+      width: number | null;
+      height: number | null;
+      alt: string | null;
+      caption: string | null;
+    }> | null;
+    stack: Array<{
+      group: string | null;
+      items: Array<string> | null;
+    }> | null;
+  } | null;
+} | null;
+
+// Source: src/sanity/queries/project.query.ts
+// Variable: projectNeighboursQuery
+// Query: *[_type == "project" && defined(extraDetails.slug.current)]  | order(date desc, _createdAt desc) {    "slug": extraDetails.slug.current,    name,  }
+export type ProjectNeighboursQueryResult = Array<{
+  slug: string | null;
+  name: string | null;
+}>;
+
+// Source: src/sanity/queries/project.query.ts
+// Variable: projectSlugsQuery
+// Query: *[_type == "project" && defined(extraDetails.slug.current) && extraDetails.show == true].extraDetails.slug.current
+export type ProjectSlugsQueryResult = Array<string | null>;
 
 // Source: src/sanity/queries/projectFilter.query.ts
 // Variable: projectFiltersListQuery
@@ -953,6 +1064,7 @@ export type LatestTimelinesQueryResult = Array<{
 
 // Query TypeMap
 import "@sanity/client";
+
 declare module "@sanity/client" {
   interface SanityQueries {
     '\n  *[_type == "article"]\n    | order(pinned desc, publishedAt desc, _createdAt desc) {\n      \n  _id,\n  title,\n  "slug": slug.current,\n  description,\n  publishedAt,\n  pinned,\n  isAiGenerated,\n\n  "mainImage": {\n    "image": mainImage.asset->url,\n    "width": mainImage.asset->metadata.dimensions.width,\n    "height": mainImage.asset->metadata.dimensions.height\n  },\n\n    }\n': ArticlesListQueryResult;
@@ -962,8 +1074,11 @@ declare module "@sanity/client" {
     '\n  *[_type == "article" && defined(slug.current)].slug.current\n': ArticleSlugsQueryResult;
     '\n*[_type == "articleUrl"] | order(_createdAt asc) {\n  \n_id,\nname,\nurl,\n\n}': ArticleUrlsListQueryResult;
     '\n  *[_type == "dailyApp"] | order(_createdAt desc) {\n    _id,\n    name,\n    description,\n    category,\n\n    "logo": select(\n      logo.type == "url" => {\n        "type": "url",\n        "value": logo.url\n      },\n      logo.type == "upload" => {\n        "type": "upload",\n        "value": logo.image.asset->url\n      },\n      logo.type == "icon" => {\n        "type": "icon",\n        "value": logo.icon\n      }\n    ),\n\n    url,\n\n    "button": {\n      "label": button.label,\n      "backgroundColor": button.backgroundColor.hex,\n      "textColor": button.textColor.hex\n    }\n  }\n': DailyAppListQueryResult;
-    '\n*[_type == "project"] | order(date desc) {\n  \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n\n}': ProjectsListQueryResult;
-    '\n  *[_type == "project" && featured == true]\n  | order(_createdAt desc)[0...4] {\n    \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n\n  }\n': FeaturedProjectsQueryResult;
+    '\n*[_type == "project"] | order(date desc) {\n  \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n,\n\n  // Only the slug and show flag are needed on the list so project cards can\n  // route to /projects/<slug> when visible, otherwise fall back to the URL.\n  extraDetails {\n    slug,\n    show\n  }\n}': ProjectsListQueryResult;
+    '\n  *[_type == "project" && featured == true]\n  | order(_createdAt desc)[0...4] {\n    \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n,\n\n    extraDetails {\n      slug,\n      show\n    }\n  }\n': FeaturedProjectsQueryResult;
+    '\n*[_type == "project" && extraDetails.slug.current == $slug][0] {\n  \n  \n_id,\nname,\nurl,\nembeddable,\nimportance,\n\n"mainImage": {\n  "image": mainImage.asset->url,\n  "width": mainImage.asset->metadata.dimensions.width,\n  "height": mainImage.asset->metadata.dimensions.height\n},\n\ndate,\ndescription,\ntags,\n\n"filters": filters[]->value.current\n,\n  \n  extraDetails {\n    slug,\n    show,\n    repoUrl,\n    status,\n    role,\n    duration,\n    category,\n    overview,\n    highlights[] {\n      title,\n      body\n    },\n    story[] {\n      label,\n      title,\n      body\n    },\n    gallery[] {\n      "image": asset->url,\n      "width": asset->metadata.dimensions.width,\n      "height": asset->metadata.dimensions.height,\n      alt,\n      caption\n    },\n    stack[] {\n      group,\n      items\n    }\n  }\n\n\n}': ProjectBySlugQueryResult;
+    '\n*[_type == "project" && defined(extraDetails.slug.current)]\n  | order(date desc, _createdAt desc) {\n    "slug": extraDetails.slug.current,\n    name,\n  }\n': ProjectNeighboursQueryResult;
+    '\n*[_type == "project" && defined(extraDetails.slug.current) && extraDetails.show == true].extraDetails.slug.current\n': ProjectSlugsQueryResult;
     '\n*[_type == "projectFilter"] | order(_createdAt asc) {\n  \n_id,\nname,\n"slug": value.current,\ndescription,\nicon,\n\n}': ProjectFiltersListQueryResult;
     '\n  *[_type == "snapshot" && _id == "aboutPageSnapshots"][0] {\n    _id,\n    "images": images[] {\n      "url": asset->url,\n      "width": asset->metadata.dimensions.width,\n      "height": asset->metadata.dimensions.height\n    }\n  }\n': SnapshotQueryResult;
     '\n  *[_type == "testimonial" && approve == true && consentToDisplay == true] | order(_createdAt desc) {\n    \n  _id,\n  name,\n  role,\n  company,\n  rating,\n  approve,\n  content,\n  url,\n  consentToDisplay\n\n  }\n': TestimonialsListQueryResult;

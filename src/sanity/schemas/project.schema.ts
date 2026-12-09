@@ -78,6 +78,13 @@ export const projectSchema = defineType({
       title: "A brief about this project",
     }),
     defineField({
+      name: "extraDetails",
+      title: "Extra Details",
+      type: "extraDetails",
+      description:
+        "Optional extended project details. Stored on the project itself, so other projects never see it.",
+    }),
+    defineField({
       name: "tags",
       type: "array",
       title: "Tags",
