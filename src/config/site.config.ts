@@ -21,11 +21,11 @@ export const siteConfig = {
       ? process.env.NEXT_PUBLIC_BASE_URL || "https://thelastofinusa.vercel.app"
       : "http://localhost:3000",
   socials: [
-    { platform: "whatsApp", url: "https://wa.link/bjgckl" },
     { platform: "twitter", url: "https://twitter.com/thelastofinusa" },
     { platform: "gitHub", url: "https://github.com/thelastofinusa" },
-    { platform: "instagram", url: "https://www.instagram.com/thelastofinusa/" },
     { platform: "telegram", url: "https://t.me/thelastofinusa" },
+    { platform: "whatsApp", url: "https://wa.link/bjgckl" },
+    { platform: "instagram", url: "https://www.instagram.com/thelastofinusa/" },
     {
       platform: "linkedIn",
       url: "https://www.linkedin.com/in/thelastofinusa/",

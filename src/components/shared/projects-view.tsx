@@ -230,10 +230,9 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
           <Container
             size="md"
             className={cn(
-              "relative",
+              "relative py-5 md:py-6",
               showDetailsIndicator &&
                 "border-l-2 border-primary/80 transition-colors duration-300 group-hover:border-primary dark:border-primary/75 dark:group-hover:border-primary",
-              isLessImportant ? "py-5 md:py-6" : "py-7 md:py-9",
             )}
           >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-baseline md:gap-6">

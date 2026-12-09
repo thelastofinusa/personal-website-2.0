@@ -372,7 +372,7 @@ export const ProjectDetailsClient: React.FC<{
           </header>
 
           {/* Scrolling case study */}
-          <div className="flex min-w-0 flex-col gap-16 pt-12 md:gap-20 lg:col-span-2 lg:pt-28">
+          <div className="flex min-w-0 flex-col gap-8 pt-12 md:gap-20 lg:col-span-2 lg:pt-28">
             <motion.div custom={0} {...REVEAL}>
               <Frame className="rounded-[20px]!">
                 <div className="overflow-hidden rounded-2xl border">
@@ -391,9 +391,11 @@ export const ProjectDetailsClient: React.FC<{
             </motion.div>
 
             {project.overview && (
-              <Block title="overview">
-                <TextContent content={project.overview} />
-              </Block>
+              <div className="max-w-2xl">
+                <Block title="overview">
+                  <TextContent content={project.overview} />
+                </Block>
+              </div>
             )}
 
             {project.highlights.length > 0 && (
