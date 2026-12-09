@@ -16,7 +16,6 @@ import type {
 } from "~/sanity.types";
 import { useLivePreview } from "../provider/live-preview";
 import { useImagePreview } from "../provider/preview";
-import { Frame } from "../reusable/reui/frame";
 import { Badge } from "../reusable/shadcn/badge";
 import { Container } from "./container";
 import { FadeLine } from "./fade-line";
@@ -123,6 +122,11 @@ function isPeekClick(event: React.MouseEvent) {
     : event.ctrlKey && !event.metaKey;
 }
 
+function hasExtraDetails(item: Project) {
+  const { slug, show } = item.extraDetails ?? {};
+  return Boolean(show && slug?.current);
+}
+
 // Projects with `show` on and a slug link to their detail page
 // (/projects/<slug>); everything else falls back to the external project URL.
 function projectLinkHref(item: Project) {
@@ -195,6 +199,7 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
   const icon = getFilterIcon(tabFilters, activeTab);
   const formattedIndex = String(displayIndex + 1).padStart(2, "0");
   const isLessImportant = importance === "less-important";
+  const showDetailsIndicator = hasExtraDetails(item);
 
   const href = projectLinkHref(item);
   const isExternal = projectLinkIsExternal(item);
@@ -217,14 +222,19 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
           onClick={onClick}
           onMouseEnter={(e) => handleMouseEnter(item._id, e)}
           onMouseLeave={handleMouseLeave}
-          className="block"
+          className="relative block"
         >
           <FadeLine orientation="horizontal" className="top-0" />
           {isLast && <FadeLine orientation="horizontal" className="bottom-0" />}
 
           <Container
             size="md"
-            className={cn(isLessImportant ? "py-5 md:py-6" : "py-7 md:py-9")}
+            className={cn(
+              "relative",
+              showDetailsIndicator &&
+                "border-l-2 border-primary/80 transition-colors duration-300 group-hover:border-primary dark:border-primary/75 dark:group-hover:border-primary",
+              isLessImportant ? "py-5 md:py-6" : "py-7 md:py-9",
+            )}
           >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-baseline md:gap-6">
               <div className="flex items-center justify-between md:col-span-2 md:flex-col md:items-start md:gap-1.5">
@@ -236,6 +246,12 @@ const ProjectListItem: React.FC<ProjectItemProps & { isLast: boolean }> = ({
                     name={icon}
                     className="text-muted-foreground/70 group-hover:text-primary size-3.5 transition-colors"
                   />
+                  {showDetailsIndicator && (
+                    <span
+                      aria-hidden="true"
+                      className="bg-primary dark:bg-primary size-1.5 rounded-full transition-transform duration-300 group-hover:scale-125"
+                    />
+                  )}
                 </div>
                 <span className="text-muted-foreground/70 font-mono text-xs">
                   {formatDate(item.date as string)}
@@ -285,7 +301,9 @@ const ProjectGridItem: React.FC<ProjectItemProps> = ({
 }) => {
   const { isActive, onClick } = useProjectCardClick(item, projects);
   const icon = getFilterIcon(tabFilters, activeTab);
+  const formattedIndex = String(displayIndex + 1).padStart(2, "0");
   const isLessImportant = importance === "less-important";
+  const showDetailsIndicator = hasExtraDetails(item);
 
   const href = projectLinkHref(item);
   const isExternal = projectLinkIsExternal(item);
@@ -299,43 +317,48 @@ const ProjectGridItem: React.FC<ProjectItemProps> = ({
       {...MOTION_ITEM_PROPS}
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col rounded-3xl border border-border/60 bg-card/40 p-3 transition-all duration-300 ease-out hover:border-border hover:bg-muted/30",
+        "group relative flex flex-col gap-3.5",
         isLessImportant && "opacity-90 hover:opacity-100",
         isActive && "pointer-events-none opacity-50!",
       )}
     >
-      <Frame
-        variant="inverse"
-        className="rounded-2xl transition-transform duration-500 ease-out group-hover:-translate-y-0.5"
-      >
-        <div className="border-border/50 bg-muted/20 relative overflow-hidden rounded-[16px]! border">
+      <div className="relative">
+        {showDetailsIndicator && (
+          <span
+            aria-hidden="true"
+            className="bg-primary/85 group-hover:bg-primary dark:bg-primary/80 dark:group-hover:bg-primary absolute top-2 bottom-2 -left-2.5 w-0.5 rounded-full transition-colors duration-300"
+          />
+        )}
+
+        <div className="bg-muted/15 overflow-hidden rounded-xl shadow-xs transition-transform duration-500 ease-out group-hover:-translate-y-0.5">
           <CustomImage
             src={item.mainImage?.image as string}
             alt={item.name as string}
             width={item.mainImage?.width ?? undefined}
             height={item.mainImage?.height ?? undefined}
             sizes="(min-width:1024px) 33vw, (min-width:768px) 50vw, 100vw"
-            className="size-auto object-contain transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            className="h-auto w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.02]"
           />
         </div>
-      </Frame>
+      </div>
 
-      <div className="flex flex-col gap-3 px-2 pt-4 pb-2">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-2 px-0.5">
+        <div className="text-muted-foreground/75 flex items-center justify-between gap-2 font-mono text-[11px]">
           <div className="flex items-center gap-2">
+            <span className="group-hover:text-primary transition-colors">
+              {formattedIndex}
+            </span>
             <Reicon
               name={icon}
-              className="text-muted-foreground group-hover:text-primary size-4 shrink-0 transition-colors"
+              className="text-muted-foreground/70 group-hover:text-primary size-3.5 transition-colors"
             />
-            <h3 className="group-hover:text-primary font-serif text-xl font-normal tracking-tight transition-colors">
-              {item.name}
-            </h3>
           </div>
-
-          <span className="text-muted-foreground shrink-0 font-mono text-xs">
-            {formatDate(item.date as string)}
-          </span>
+          <span>{formatDate(item.date as string)}</span>
         </div>
+
+        <h3 className="group-hover:text-primary font-serif text-xl font-light tracking-tight transition-colors">
+          {item.name}
+        </h3>
 
         <div className="text-muted-foreground text-sm leading-relaxed font-light">
           <InlineMarkdown>{item.description}</InlineMarkdown>
@@ -360,12 +383,12 @@ const ProjectGridItem: React.FC<ProjectItemProps> = ({
 };
 
 const GRID_LAYOUTS = [
-  { columns: 1, className: "group/list flex flex-col gap-5 md:hidden" },
+  { columns: 1, className: "group/list flex flex-col gap-8 md:hidden" },
   {
     columns: 2,
-    className: "group/list hidden items-start gap-5 md:flex lg:hidden",
+    className: "group/list hidden items-start gap-7 md:flex lg:hidden",
   },
-  { columns: 3, className: "group/list hidden items-start gap-6 lg:flex" },
+  { columns: 3, className: "group/list hidden items-start gap-8 lg:flex" },
 ] as const;
 
 const GridBlock: React.FC<{
@@ -389,7 +412,7 @@ const GridBlock: React.FC<{
             {columnsData.map((column, colIndex) => (
               <div
                 key={colIndex}
-                className={cn("flex flex-col gap-6", columns > 1 && "flex-1")}
+                className={cn("flex flex-col gap-10", columns > 1 && "flex-1")}
               >
                 {column.map(({ item, originalIndex: entryIndex }) => {
                   const entry = entries[entryIndex];
