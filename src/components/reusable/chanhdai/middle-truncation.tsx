@@ -1,3 +1,5 @@
+"use client";
+
 import type React from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -5,12 +7,6 @@ import { cn } from "@/lib/utils";
 let cachedCanvas: HTMLCanvasElement | null = null;
 let cachedCtx: CanvasRenderingContext2D | null = null;
 
-/**
- * Returns a singleton canvas 2D context for text measurement.
- * Creates the canvas on first call and reuses it for all subsequent calls.
- *
- * @throws {Error} If canvas 2D context creation fails.
- */
 function getCanvas(): CanvasRenderingContext2D {
   if (!cachedCtx) {
     cachedCanvas = document.createElement("canvas");
@@ -23,33 +19,29 @@ function getCanvas(): CanvasRenderingContext2D {
   return cachedCtx;
 }
 
-function measureText(text: string, font: string) {
+interface FontMetricsStyle {
+  font: string;
+  letterSpacing: string;
+}
+
+function measureText(text: string, style: FontMetricsStyle) {
+  if (!text) return 0;
   const ctx = getCanvas();
-  ctx.font = font;
+  ctx.font = style.font;
+  if ("letterSpacing" in ctx) {
+    ctx.letterSpacing = style.letterSpacing;
+  }
   return ctx.measureText(text).width;
 }
 
-function getComputedFont(el: HTMLElement) {
+function getComputedFontStyle(el: HTMLElement): FontMetricsStyle {
   const cs = window.getComputedStyle(el);
-  return `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  return {
+    font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+    letterSpacing: cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing,
+  };
 }
 
-/**
- * Creates a debounced version of a function that syncs execution with the browser's paint cycle.
- *
- * Combines debouncing (waits for inactivity) with requestAnimationFrame (syncs with browser rendering)
- * to ensure smooth UI updates without jank.
- *
- * @template Args - The argument types of the function.
- * @template Return - The return type of the function (ignored in debounced version).
- * @param fn - The function to debounce.
- * @param delay - Milliseconds to wait before executing after the last call.
- * @returns A debounced version that executes on the next animation frame after the delay.
- *
- * @example
- * const debouncedScroll = debounceWithRAF(handleScroll, 150)
- * window.addEventListener('scroll', debouncedScroll)
- */
 function debounceWithRAF<Args extends unknown[], Return = void>(
   fn: (...args: Args) => Return,
   delay: number,
@@ -58,12 +50,8 @@ function debounceWithRAF<Args extends unknown[], Return = void>(
   let rafId: number | undefined;
 
   return (...args: Args): void => {
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId);
-    }
-    if (rafId !== undefined) {
-      cancelAnimationFrame(rafId);
-    }
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+    if (rafId !== undefined) cancelAnimationFrame(rafId);
 
     timeoutId = setTimeout(() => {
       rafId = requestAnimationFrame(() => {
@@ -73,58 +61,35 @@ function debounceWithRAF<Args extends unknown[], Return = void>(
   };
 }
 
-/**
- * Truncates text in the middle, preserving the start and end portions.
- *
- * Uses binary search to find the optimal truncation point based on pixel width,
- * ensuring the result fits within the container. The truncated text will be in
- * the format: "start{ellipsis}end".
- *
- * @param text - The text to truncate.
- * @param end - Fixed number of characters to preserve at the end. Mutually exclusive with minEnd.
- * @param minEnd - Minimum characters at the end when splitting evenly. Mutually exclusive with end.
- * @param containerW - Available width in pixels.
- * @param font - CSS font string for accurate measurement.
- * @param ellipsis - The string to use as separator in the middle.
- * @returns The original text if it fits, otherwise truncated text with ellipsis in the middle.
- *
- * @example
- * // Fixed end: always preserve exactly 4 chars at the end
- * computeTruncated("very-long-filename.txt", 4, undefined, 100, "16px Arial", "...")
- * // Returns: "very-long-file...txt"
- *
- * @example
- * // MinEnd: split evenly, but ensure at least 4 chars at the end
- * computeTruncated("document.pdf", undefined, 4, 100, "16px Arial", "...")
- * // Returns: "doc....pdf" (prioritizes minEnd when width is small)
- *
- * @example
- * // No constraints: split evenly in the middle
- * computeTruncated("abcdefghijklmnop", undefined, undefined, 100, "16px Arial", "...")
- * // Returns: "abcd...mnop"
- */
 function computeTruncated(
   text: string,
   end: number | undefined,
   minEnd: number | undefined,
   containerW: number,
-  font: string,
+  style: FontMetricsStyle,
   ellipsis: string,
 ): string {
-  const fullW = measureText(text, font);
-  if (fullW <= containerW) return text;
+  if (containerW <= 0) return "";
 
-  // Strategy 1: Fixed end (always preserve exactly X chars at the end)
+  // Small buffer prevents subpixel rounding from clipping the final glyph
+  const safeW = Math.max(0, containerW - 1);
+
+  if (measureText(text, style) <= safeW) return text;
+
+  // Strategy 1: Fixed end
   if (end !== undefined) {
-    const endStr = text.slice(-end);
-    const endW = measureText(ellipsis + endStr, font);
-    const available = containerW - endW;
+    const safeEnd = Math.min(end, text.length);
+    const endStr = safeEnd > 0 ? text.slice(-safeEnd) : "";
+    const endW = measureText(ellipsis + endStr, style);
+    const available = safeW - endW;
+
+    if (available <= 0) return ellipsis + endStr;
 
     let lo = 0;
-    let hi = text.length - end;
+    let hi = text.length - safeEnd;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (measureText(text.slice(0, mid), font) <= available) lo = mid;
+      if (measureText(text.slice(0, mid), style) <= available) lo = mid;
       else hi = mid - 1;
     }
 
@@ -132,71 +97,55 @@ function computeTruncated(
   }
 
   // Strategy 2: Split evenly (with optional minEnd constraint)
-  const ellipsisW = measureText(ellipsis, font);
-  const availableForText = containerW - ellipsisW;
+  const ellipsisW = measureText(ellipsis, style);
+  const availableForText = safeW - ellipsisW;
+
+  if (availableForText <= 0) return ellipsis;
+
+  const getLengths = (totalChars: number) => {
+    if (minEnd !== undefined) {
+      const endLen = Math.min(
+        text.length,
+        Math.max(Math.ceil(totalChars / 2), minEnd),
+      );
+      const startLen = Math.max(0, totalChars - endLen);
+      return { startLen, endLen };
+    }
+    return {
+      startLen: Math.floor(totalChars / 2),
+      endLen: Math.ceil(totalChars / 2),
+    };
+  };
 
   let lo = 0;
   let hi = text.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-
-    let startLen: number;
-    let endLen: number;
-
-    if (minEnd !== undefined) {
-      endLen = Math.max(Math.ceil(mid / 2), minEnd);
-      startLen = Math.max(0, mid - endLen);
-    } else {
-      startLen = Math.floor(mid / 2);
-      endLen = Math.ceil(mid / 2);
-    }
-
+    const { startLen, endLen } = getLengths(mid);
     const startStr = text.slice(0, startLen);
-    const endStr = text.slice(-endLen);
-    const combinedW = measureText(startStr + endStr, font);
+    const endStr = endLen > 0 ? text.slice(-endLen) : "";
 
-    if (combinedW <= availableForText) lo = mid;
+    if (measureText(startStr + endStr, style) <= availableForText) lo = mid;
     else hi = mid - 1;
   }
 
-  let startLen: number;
-  let endLen: number;
+  const { startLen, endLen } = getLengths(lo);
+  const startStr = text.slice(0, startLen);
+  const endStr = endLen > 0 ? text.slice(-endLen) : "";
 
-  if (minEnd !== undefined) {
-    endLen = Math.max(Math.ceil(lo / 2), minEnd);
-    startLen = Math.max(0, lo - endLen);
-  } else {
-    startLen = Math.floor(lo / 2);
-    endLen = Math.ceil(lo / 2);
-  }
-
-  return text.slice(0, startLen) + ellipsis + text.slice(-endLen);
+  return startStr + ellipsis + endStr;
 }
 
 type BaseProps = React.ComponentPropsWithoutRef<"span"> & {
-  /** The text content to truncate. */
   children: string;
-  /** Custom ellipsis string to show in the middle. @default "..." */
   ellipsis?: string;
 };
 
 export type MiddleTruncationProps = BaseProps &
   (
-    | {
-        /** Fixed number of characters to always preserve at the end. Cannot be used with minEnd. */
-        end: number;
-        minEnd?: never;
-      }
-    | {
-        /** When splitting evenly, ensure at least this many characters at the end. Cannot be used with end. */
-        minEnd: number;
-        end?: never;
-      }
-    | {
-        /** When neither end nor minEnd is provided, splits text evenly in the middle. */
-        end?: never;
-        minEnd?: never;
-      }
+    | { end: number; minEnd?: never }
+    | { minEnd: number; end?: never }
+    | { end?: never; minEnd?: never }
   );
 
 export function MiddleTruncation({
@@ -214,30 +163,41 @@ export function MiddleTruncation({
     const el = containerRef.current;
     if (!el) return;
 
-    const recalculate = (width: number) => {
-      const font = getComputedFont(el);
+    let cancelled = false;
+
+    const recalculate = (width?: number) => {
+      if (cancelled || !el) return;
+      const measuredW = width ?? el.getBoundingClientRect().width;
+      const style = getComputedFontStyle(el);
       setDisplayed(
-        computeTruncated(children, end, minEnd, width, font, ellipsis),
+        computeTruncated(children, end, minEnd, measuredW, style, ellipsis),
       );
     };
 
-    const debouncedRecalculate = debounceWithRAF(recalculate, 150);
+    const debouncedRecalculate = debounceWithRAF(recalculate, 100);
 
     const ro = new ResizeObserver(([entry]) => {
       debouncedRecalculate(entry.contentRect.width);
     });
 
-    recalculate(el.offsetWidth);
+    recalculate();
     ro.observe(el);
 
-    return () => ro.disconnect();
+    document.fonts?.ready.then(() => {
+      recalculate();
+    });
+
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
   }, [children, end, minEnd, ellipsis]);
 
   return (
     <span
       ref={containerRef}
       className={cn(
-        "block overflow-hidden text-ellipsis whitespace-nowrap",
+        "block w-full min-w-0 overflow-hidden whitespace-nowrap",
         className,
       )}
       title={children}

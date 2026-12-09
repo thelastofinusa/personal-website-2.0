@@ -89,6 +89,7 @@ export const projectSchema = defineType({
           title: tag,
           value: tag,
         })),
+        layout: "grid",
       },
       validation: (Rule) =>
         Rule.required()
@@ -134,7 +135,7 @@ export const projectSchema = defineType({
       type: "object",
       description:
         "Give this project its own page at /projects/<slug>. Off by default: while it is off, clicking the project opens its Project Url instead.",
-      options: { collapsible: true, collapsed: true },
+      options: { collapsible: true, collapsed: false },
       initialValue: { show: false },
       fields: [
         defineField({
@@ -339,15 +340,23 @@ export const projectSchema = defineType({
       media: "mainImage",
       date: "date",
       featured: "featured",
+      importance: "importance",
       show: "extraDetails.show",
       slug: "extraDetails.slug.current",
     },
-    prepare({ title, media, date, featured, show, slug }) {
+    prepare({ title, media, date, featured, importance, show, slug }) {
+      const hasPage = Boolean(show && slug);
+      const isLessImportant = importance === "less-important";
+
+      const markers = [featured ? "★" : null, hasPage ? "↗" : null].filter(
+        Boolean,
+      );
+
       return {
-        title,
+        title: [title || "Untitled Project", ...markers].join(" "),
         subtitle: [
-          featured ? "✅ Featured" : null,
-          show && slug ? "📄 Page" : null,
+          isLessImportant ? "Less important" : "Important",
+          hasPage ? "Extra" : null,
           date ? formatDate(date) : null,
         ]
           .filter(Boolean)
