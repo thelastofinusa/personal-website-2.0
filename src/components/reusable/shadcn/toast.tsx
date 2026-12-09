@@ -142,47 +142,71 @@ function ToastClose({
 }
 
 function ToastIcon({ type }: { type: string | undefined }) {
-  let icon: React.ReactNode = null;
+  const config: Record<string, { icon: React.ReactNode; badgeClass: string }> =
+    {
+      success: {
+        icon: (
+          <CircleCheckIcon
+            className="size-3.5 text-emerald-600 dark:text-emerald-400"
+            aria-hidden="true"
+          />
+        ),
+        badgeClass:
+          "bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/20 dark:bg-emerald-400/10 dark:ring-emerald-400/20",
+      },
+      info: {
+        icon: (
+          <InfoIcon
+            className="size-3.5 text-sky-600 dark:text-sky-400"
+            aria-hidden="true"
+          />
+        ),
+        badgeClass:
+          "bg-sky-500/10 ring-1 ring-inset ring-sky-500/20 dark:bg-sky-400/10 dark:ring-sky-400/20",
+      },
+      warning: {
+        icon: (
+          <TriangleAlertIcon
+            className="size-3.5 text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+        ),
+        badgeClass:
+          "bg-amber-500/10 ring-1 ring-inset ring-amber-500/20 dark:bg-amber-400/10 dark:ring-amber-400/20",
+      },
+      error: {
+        icon: (
+          <OctagonXIcon
+            className="text-destructive size-3.5"
+            aria-hidden="true"
+          />
+        ),
+        badgeClass: "bg-destructive/10 ring-1 ring-inset ring-destructive/20",
+      },
+      loading: {
+        icon: (
+          <Loader2Icon
+            className="text-muted-foreground size-3.5 animate-spin"
+            aria-hidden="true"
+          />
+        ),
+        badgeClass: "bg-muted/70 ring-1 ring-inset ring-border",
+      },
+    };
 
-  if (type === "success") {
-    icon = (
-      <CircleCheckIcon
-        className="text-emerald-600 dark:text-emerald-400"
-        aria-hidden="true"
-      />
-    );
-  } else if (type === "info") {
-    icon = (
-      <InfoIcon className="text-sky-600 dark:text-sky-400" aria-hidden="true" />
-    );
-  } else if (type === "warning") {
-    icon = (
-      <TriangleAlertIcon
-        className="text-amber-600 dark:text-amber-400"
-        aria-hidden="true"
-      />
-    );
-  } else if (type === "error") {
-    icon = <OctagonXIcon className="text-destructive" aria-hidden="true" />;
-  } else if (type === "loading") {
-    icon = (
-      <Loader2Icon
-        className="text-muted-foreground animate-spin"
-        aria-hidden="true"
-      />
-    );
-  }
-
-  if (!icon) {
+  if (!type || !config[type]) {
     return null;
   }
 
   return (
     <span
       data-slot="toast-icon"
-      className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3.5"
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center rounded-full [&_svg]:pointer-events-none",
+        config[type].badgeClass,
+      )}
     >
-      {icon}
+      {config[type].icon}
     </span>
   );
 }

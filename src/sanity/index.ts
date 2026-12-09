@@ -3,7 +3,6 @@ import { articleSchema } from "./schemas/article.schema";
 import { articleUrlSchema } from "./schemas/articleUrl.schema";
 import { blockContentType } from "./schemas/blockContentType";
 import { dailyAppSchema } from "./schemas/dailyApp.schema";
-import { extraDetailsSchema } from "./schemas/extraDetails.schema";
 import { projectSchema } from "./schemas/project.schema";
 import { projectFilterSchema } from "./schemas/projectFilter.schema";
 import { snapshotSchema } from "./schemas/snapshot.schema";
@@ -15,7 +14,6 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     blockContentType,
     projectSchema,
     projectFilterSchema,
-    extraDetailsSchema,
     articleSchema,
     articleUrlSchema,
     timelineSchema,
