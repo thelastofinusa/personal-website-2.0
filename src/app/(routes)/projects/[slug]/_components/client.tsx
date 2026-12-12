@@ -290,7 +290,7 @@ export const ProjectDetailsClient: React.FC<{
                 onClick={() => play("back")}
                 className="w-max"
               >
-                <Eyebrow label="All Projects" icon={ArrowLeft5} />
+                <Eyebrow label="Go Back" icon={ArrowLeft5} />
               </Link>
 
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between sm:gap-8 lg:flex-col lg:gap-6">
@@ -373,7 +373,7 @@ export const ProjectDetailsClient: React.FC<{
 
           {/* Scrolling case study */}
           <div className="flex min-w-0 flex-col gap-8 pt-12 md:gap-20 lg:col-span-2 lg:pt-28">
-            <motion.div custom={0} {...REVEAL}>
+            {/* <motion.div custom={0} {...REVEAL}>
               <Frame className="rounded-[20px]!">
                 <div className="overflow-hidden rounded-2xl border">
                   <CustomImage
@@ -388,7 +388,7 @@ export const ProjectDetailsClient: React.FC<{
                   />
                 </div>
               </Frame>
-            </motion.div>
+            </motion.div> */}
 
             {project.overview && (
               <div className="max-w-2xl">
